@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Viewer — FraudShield</title>
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+ 
+<header class="topbar">
+  <div class="brand">Fraud<span class="dot">Shield</span>
+    <span class="chip" style="background:rgba(83,107,138,.2);color:#8aabcc">VIEWER</span>
+  </div>
+  <div class="nav-links nav-desktop">
+    <a href="/">Home</a>
+    <span class="badge b-viewer" style="padding:5px 12px">👁️ Read Only</span>
+    <button class="t-btn" onclick="toggleTheme()">
+      <span id="themeIcon">🌙</span>
+      <div class="t-track" id="tTrack"><div class="t-thumb"></div></div>
+      <span id="themeLbl">Dark</span>
+    </button>
+    <a href="#" onclick="doLogout();return false" class="btn btn-g btn-sm">Logout</a>
+  </div>
+  <button class="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+</header>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="/">Home</a>
+  <a href="#" onclick="doLogout();return false">Logout</a>
+</div>
+ 
+<main class="container">
+ 
+  <!-- VIEWER NOTICE -->
+  <div style="background:rgba(83,107,138,.08);border:1px solid rgba(83,107,138,.25);
+       border-radius:10px;padding:14px 18px;margin-bottom:20px;
+       display:flex;align-items:center;gap:10px;font-size:13px;color:#8aabcc">
+    <span style="font-size:20px">👁️</span>
+    <div>
+      <strong>View-Only Access</strong> — You can see results and statistics, but cannot run any analysis.
+      Contact your admin to upgrade your role.
+    </div>
+  </div>
+ 
+  <!-- KPIs -->
+  <div class="g4" style="margin-bottom:20px">
+    <div class="card"><div class="kpi-lbl">Total Checks</div><div class="kpi-num" id="vTotal" style="color:var(--blue)">—</div></div>
+    <div class="card"><div class="kpi-lbl">Fraud Found</div><div class="kpi-num" id="vFraud" style="color:var(--danger)">—</div></div>
+    <div class="card"><div class="kpi-lbl">Suspicious</div><div class="kpi-num" id="vSusp" style="color:var(--warn)">—</div></div>
+    <div class="card"><div class="kpi-lbl">Safe</div><div class="kpi-num" id="vSafe" style="color:var(--ok)">—</div></div>
+  </div>
+ 
+  <div class="g2">
+    <div class="card">
+      <h3 style="margin-bottom:14px;font-weight:700">📊 Fraud Distribution</h3>
+      <canvas id="vChart" height="220"></canvas>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:14px;font-weight:700">📋 Recent Detections</h3>
+      <div id="vLog">
+        <div style="color:var(--muted);font-size:13px;text-align:center;padding:14px">Loading...</div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- LOCKED PANELS -->
+  <div class="section">
+    <div class="sec-label">Detection Modules</div>
+    <div class="sec-title">Analysis Tools (Locked)</div>
+    <div class="g3">
+      <div class="card" style="opacity:.5;cursor:not-allowed;position:relative">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+             background:rgba(0,0,0,.3);border-radius:14px;font-size:28px">🔒</div>
+        <div style="font-size:24px;margin-bottom:10px">💳</div>
+        <h3>Transaction Fraud</h3>
+        <p style="font-size:13px;color:var(--muted)">Requires Analyst or Bank role</p>
+      </div>
+      <div class="card" style="opacity:.5;cursor:not-allowed;position:relative">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+             background:rgba(0,0,0,.3);border-radius:14px;font-size:28px">🔒</div>
+        <div style="font-size:24px;margin-bottom:10px">📧</div>
+        <h3>Spam Detection</h3>
+        <p style="font-size:13px;color:var(--muted)">Requires Analyst role</p>
+      </div>
+      <div class="card" style="opacity:.5;cursor:not-allowed;position:relative">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+             background:rgba(0,0,0,.3);border-radius:14px;font-size:28px">🔒</div>
+        <div style="font-size:24px;margin-bottom:10px">🖼️</div>
+        <h3>Image Fraud</h3>
+        <p style="font-size:13px;color:var(--muted)">Requires Analyst role</p>
+      </div>
+      <div class="card" style="opacity:.5;cursor:not-allowed;position:relative">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+             background:rgba(0,0,0,.3);border-radius:14px;font-size:28px">🔒</div>
+        <div style="font-size:24px;margin-bottom:10px">📄</div>
+        <h3>Document Verify</h3>
+        <p style="font-size:13px;color:var(--muted)">Requires Analyst or Bank role</p>
+      </div>
+      <div class="card" style="opacity:.5;cursor:not-allowed;position:relative">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+             background:rgba(0,0,0,.3);border-radius:14px;font-size:28px">🔒</div>
+        <div style="font-size:24px;margin-bottom:10px">🎬</div>
+        <h3>Video Analysis</h3>
+        <p style="font-size:13px;color:var(--muted)">Requires Analyst role</p>
+      </div>
+      <div class="card" style="border-color:rgba(83,107,138,.3)">
+        <div style="font-size:24px;margin-bottom:10px">⬆️</div>
+        <h3>Upgrade Role</h3>
+        <p style="font-size:13px;color:var(--muted)">Contact your admin to upgrade your role to Analyst or Bank Officer to unlock all modules.</p>
+        <span class="badge b-viewer" style="margin-top:10px;display:inline-block">Currently: Viewer</span>
+      </div>
+    </div>
+  </div>
+ 
+</main>
+ 
+<button class="fab" onclick="toggleChat()">🤖</button>
+<div class="chat-win" id="chatWin">
+  <div class="chat-hd"><span>👁️ Viewer AI</span><button class="chat-x" onclick="toggleChat()">×</button></div>
+  <div class="chat-msgs" id="chatMsgs"><div class="cm bot">You are in view-only mode. Ask me about the stats or how to upgrade your role! 👋</div></div>
+  <div class="chat-bar">
+    <input class="chat-in" id="chatIn" placeholder="Ask anything..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">↑</button>
+  </div>
+</div>
+ 
+<script src="common.js"></script>
+<script>
+if(!Auth.isLoggedIn()) location.href='/auth';
+ 
+let vChart=null;
+ 
+async function loadData(){
+  const d=await Auth.request('/api/viewer/summary');
+  if(!d.ok) return;
+  const s=d.stats;
+  document.getElementById('vTotal').textContent=s.total;
+  document.getElementById('vFraud').textContent=s.fraud;
+  document.getElementById('vSusp').textContent=s.suspicious;
+  document.getElementById('vSafe').textContent=s.safe;
+ 
+  if(vChart) vChart.destroy();
+  vChart=new Chart(document.getElementById('vChart'),{
+    type:'doughnut',
+    data:{labels:['Safe','Suspicious','Fraud'],datasets:[{
+      data:[s.safe,s.suspicious,s.fraud],
+      backgroundColor:['#10d97e','#f5a623','#ff4d4d'],borderWidth:0,hoverOffset:6
+    }]},
+    options:{plugins:{legend:{labels:{color:'var(--text)'}}},cutout:'60%'}
+  });
+ 
+  const log=document.getElementById('vLog'); log.innerHTML='';
+  if(!d.items.length){
+    log.innerHTML='<div style="color:var(--muted);font-size:13px;text-align:center;padding:14px">No detections yet.</div>';
+    return;
+  }
+  d.items.forEach(it=>{
+    log.innerHTML+=`<div class="log-row">
+      <span class="badge ${verdictClass(it.verdict)}">${it.verdict}</span>
+      <div style="flex:1">
+        <span style="font-weight:600;font-size:13px">${it.module.toUpperCase()}</span>
+        <span style="color:var(--muted);font-size:12px"> · score ${it.score}</span>
+        <div class="log-meta">${(it.created_at||'').slice(0,16).replace('T',' ')}</div>
+      </div>
+    </div>`;
+  });
+}
+ 
+async function doLogout(){
+  await Auth.request('/api/auth/logout',{method:'POST'});
+  Auth.logout();
+}
+ 
+loadData();
+setInterval(loadData, 20000);
+</script>
+</body></html>
+ 

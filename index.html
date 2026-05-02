@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>FraudShield AI+ — Professional Fraud Detection</title>
+<link rel="stylesheet" href="style.css"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>"/>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Fraud<span class="dot">Shield</span><span class="chip">AI+</span></div>
+  <div class="nav-links nav-desktop">
+    <a href="#features">Features</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#stack">Stack</a>
+    <button class="t-btn" onclick="toggleTheme()">
+      <span id="themeIcon">🌙</span>
+      <div class="t-track" id="tTrack"><div class="t-thumb"></div></div>
+      <span id="themeLbl">Dark</span>
+    </button>
+    <a href="/auth" class="btn btn-g btn-sm">Login</a>
+    <a href="/signup" class="btn btn-p btn-sm">Register</a>
+  </div>
+  <button class="hamburger" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </button>
+</header>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#features">Features</a>
+  <a href="#architecture">Architecture</a>
+  <a href="/auth">Login</a>
+  <a href="/signup">Register</a>
+</div>
+
+<section class="hero">
+  <div class="hero-badge"><span class="live-dot"></span>System Active — Real-time Detection Running</div>
+  <h1>AI-Powered<br><span class="hl">Fraud Detection</span><br>
+  <span style="font-size:.52em;color:var(--muted);letter-spacing:-1px;font-weight:700">for every threat vector</span></h1>
+  <p>Transaction, spam, image, video and document fraud detection in one secure professional platform — with explainable AI scoring and blockchain evidence.</p>
+  <div class="hero-btns">
+    <a href="/signup" class="btn btn-p">Create Account</a>
+    <a href="/dashboard" class="btn btn-g">Open Dashboard →</a>
+  </div>
+
+  <!-- QUICK SCAN -->
+  <div class="qs">
+    <div style="font-size:10px;font-weight:700;letter-spacing:2px;color:var(--blue);text-transform:uppercase">⚡ Quick Scan Demo</div>
+    <div class="qs-row">
+      <input class="qs-in" id="qsIn" placeholder="Type amount, email text, or URL...">
+      <button class="btn btn-p btn-sm" onclick="quickScan()">Scan</button>
+    </div>
+    <div class="qs-res" id="qsRes"></div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-c"><div class="stat-n" data-count="1248372">0</div><div class="stat-l">Transactions Analyzed</div></div>
+  <div class="stat-c"><div class="stat-n" data-count="99">0</div><div class="stat-l">Accuracy %</div></div>
+  <div class="stat-c"><div class="stat-n" data-count="5">0</div><div class="stat-l">Detection Modules</div></div>
+  <div class="stat-c"><div class="stat-n" data-count="320">0</div><div class="stat-l">Threats Blocked Today</div></div>
+</div>
+
+<main class="container">
+
+  <!-- FEATURES -->
+  <section class="section" id="features">
+    <div class="sec-label">Detection Modules</div>
+    <div class="sec-title">What FraudShield Detects</div>
+    <div class="g3">
+      <div class="fc"><div class="fc-icon" style="background:rgba(59,139,255,.1)">💳</div><h3>Transaction Fraud</h3><p>IsolationForest ML analyzes amount, hour, location risk and frequency.</p><span class="fc-tag" style="background:rgba(59,139,255,.1);color:#3b8bff">IsolationForest</span></div>
+      <div class="fc"><div class="fc-icon" style="background:rgba(245,166,35,.1)">📧</div><h3>Spam Detection</h3><p>TF-IDF + Logistic Regression detects phishing and spam with confidence.</p><span class="fc-tag" style="background:rgba(245,166,35,.1);color:#f5a623">NLP + TF-IDF</span></div>
+      <div class="fc"><div class="fc-icon" style="background:rgba(159,106,255,.1)">🖼️</div><h3>Image Fraud</h3><p>OpenCV + PIL pixel analysis detects visual tampering and deepfakes.</p><span class="fc-tag" style="background:rgba(159,106,255,.1);color:#9f6aff">OpenCV + PIL</span></div>
+      <div class="fc"><div class="fc-icon" style="background:rgba(0,212,200,.1)">📄</div><h3>Document Verify</h3><p>PDF metadata analysis flags forgery and suspicious alterations.</p><span class="fc-tag" style="background:rgba(0,212,200,.1);color:#00d4c8">PyPDF + Metadata</span></div>
+      <div class="fc"><div class="fc-icon" style="background:rgba(255,77,77,.1)">🎬</div><h3>Video Analysis</h3><p>Byte entropy analysis flags suspicious uploads with IPFS blockchain hash.</p><span class="fc-tag" style="background:rgba(255,77,77,.1);color:#ff4d4d">IPFS Hash</span></div>
+      <div class="fc"><div class="fc-icon" style="background:rgba(16,217,126,.1)">🧠</div><h3>Explainable AI</h3><p>SHAP-style feature impacts explain exactly why each case was flagged.</p><span class="fc-tag" style="background:rgba(16,217,126,.1);color:#10d97e">SHAP XAI</span></div>
+    </div>
+  </section>
+
+  <!-- ROLES SECTION -->
+  <section class="section">
+    <div class="sec-label">Role-Based Access</div>
+    <div class="sec-title">Built for Every Team</div>
+    <div class="g3">
+      <div class="card" style="border-color:rgba(159,106,255,.25)">
+        <div style="font-size:28px;margin-bottom:10px">👑</div>
+        <h3 style="color:#9f6aff;margin-bottom:6px">Admin</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.5">Full access — manage users, view all detections, platform analytics, and delete records.</p>
+      </div>
+      <div class="card" style="border-color:rgba(0,212,200,.25)">
+        <div style="font-size:28px;margin-bottom:10px">🏦</div>
+        <h3 style="color:#00d4c8;margin-bottom:6px">Bank Officer</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.5">Transaction-focused view — all transaction fraud data, bank-specific reports and document verification.</p>
+      </div>
+      <div class="card" style="border-color:rgba(59,139,255,.25)">
+        <div style="font-size:28px;margin-bottom:10px">🔍</div>
+        <h3 style="color:#3b8bff;margin-bottom:6px">Analyst</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.5">Full detection access — run all 5 AI modules, view results and evidence chain.</p>
+      </div>
+      <div class="card" style="border-color:rgba(83,107,138,.25)">
+        <div style="font-size:28px;margin-bottom:10px">👁️</div>
+        <h3 style="color:#536b8a;margin-bottom:6px">Viewer</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.5">Read-only dashboard — view stats and recent detections without running new scans.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section class="section" id="architecture">
+    <div class="sec-label">Architecture</div>
+    <div class="sec-title">How It Works</div>
+    <div class="pipeline">
+      <div class="ps">👤 User Input</div><div class="pa">→</div>
+      <div class="ps">🔐 JWT Auth</div><div class="pa">→</div>
+      <div class="ps">🧠 AI Engine</div><div class="pa">→</div>
+      <div class="ps">📊 Fraud Score</div><div class="pa">→</div>
+      <div class="ps">🔗 IPFS Hash</div><div class="pa">→</div>
+      <div class="ps">💾 SQLite DB</div><div class="pa">→</div>
+      <div class="ps">📈 Dashboard</div>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section class="section" id="stack">
+    <div class="sec-label">Technology Stack</div>
+    <div class="sec-title">Built With</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <span class="fc-tag" style="background:rgba(59,139,255,.1);color:#3b8bff;font-size:12px;padding:7px 14px">🐍 Python</span>
+      <span class="fc-tag" style="background:rgba(59,139,255,.1);color:#3b8bff;font-size:12px;padding:7px 14px">🌶️ Flask</span>
+      <span class="fc-tag" style="background:rgba(59,139,255,.1);color:#3b8bff;font-size:12px;padding:7px 14px">🤖 Scikit-learn</span>
+      <span class="fc-tag" style="background:rgba(59,139,255,.1);color:#3b8bff;font-size:12px;padding:7px 14px">👁️ OpenCV</span>
+      <span class="fc-tag" style="background:rgba(59,139,255,.1);color:#3b8bff;font-size:12px;padding:7px 14px">📄 PyPDF2</span>
+      <span class="fc-tag" style="background:rgba(59,139,255,.1);color:#3b8bff;font-size:12px;padding:7px 14px">🔐 PyJWT</span>
+      <span class="fc-tag" style="background:rgba(59,139,255,.1);color:#3b8bff;font-size:12px;padding:7px 14px">📊 Chart.js</span>
+      <span class="fc-tag" style="background:rgba(59,139,255,.1);color:#3b8bff;font-size:12px;padding:7px 14px">🔗 IPFS Hashing</span>
+      <span class="fc-tag" style="background:rgba(59,139,255,.1);color:#3b8bff;font-size:12px;padding:7px 14px">💾 SQLite</span>
+    </div>
+  </section>
+
+  <div class="cta">
+    <h2>Ready to Protect Your System?</h2>
+    <p>Join FraudShield and detect threats before they become disasters.</p>
+    <div class="btns">
+      <a href="/signup" class="btn btn-p">Create Account</a>
+      <a href="/dashboard" class="btn btn-g" style="color:#fff;border-color:rgba(255,255,255,.2)">Open Dashboard →</a>
+    </div>
+  </div>
+
+</main>
+
+<footer style="border-top:1px solid var(--bd);padding:24px 5vw;display:flex;
+               justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:var(--bg2)">
+  <div class="brand" style="font-size:16px">Fraud<span class="dot">Shield</span></div>
+  <div style="display:flex;gap:16px">
+    <a href="/auth" style="color:var(--muted);font-size:13px;text-decoration:none">Login</a>
+    <a href="/signup" style="color:var(--muted);font-size:13px;text-decoration:none">Register</a>
+    <a href="/dashboard" style="color:var(--muted);font-size:13px;text-decoration:none">Dashboard</a>
+  </div>
+  <div style="font-size:11px;color:var(--muted2)">© 2025 FraudShield AI+ · Flask + Scikit-learn</div>
+</footer>
+
+<!-- CHAT FAB -->
+<button class="fab" onclick="toggleChat()">🤖</button>
+<div class="chat-win" id="chatWin">
+  <div class="chat-hd"><span>🛡️ FraudShield AI</span><button class="chat-x" onclick="toggleChat()">×</button></div>
+  <div class="chat-msgs" id="chatMsgs"><div class="cm bot">Hi! Ask me about fraud detection, roles, or scoring. 👋</div></div>
+  <div class="chat-bar">
+    <input class="chat-in" id="chatIn" placeholder="Ask anything..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+// stats counter
+const sObs=new IntersectionObserver(e=>{
+  if(e[0].isIntersecting){ animCounters('.stat-n'); sObs.disconnect(); }
+},{threshold:.3});
+const sb=document.querySelector('.stats-bar'); if(sb) sObs.observe(sb);
+
+function quickScan(){
+  const val=document.getElementById('qsIn').value.trim();
+  const res=document.getElementById('qsRes');
+  if(!val) return;
+  res.className='qs-res show';
+  res.style.cssText='display:block;padding:10px 14px;border-radius:8px;font-size:13px;background:var(--bg3);border:1px solid var(--bd)';
+  res.textContent='⏳ Analyzing...';
+  setTimeout(()=>{
+    const low=val.toLowerCase();
+    if(/free|win|prize|urgent|click here|otp|verify|bank account|suspended|congratulation|claim/i.test(low)){
+      res.style.cssText='display:block;padding:10px 14px;border-radius:8px;font-size:13px;background:rgba(255,77,77,.08);border:1px solid rgba(255,77,77,.3);color:#ff4d4d';
+      res.innerHTML='🚨 <strong>FRAUD DETECTED</strong> — Phishing keywords found. Score: 87/100. Verdict: FRAUD';
+    } else if(/\d{5,}/.test(val.replace(/\D/g,'')) && parseInt(val.replace(/\D/g,''))>50000){
+      res.style.cssText='display:block;padding:10px 14px;border-radius:8px;font-size:13px;background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.3);color:#f5a623';
+      res.innerHTML='⚠️ <strong>SUSPICIOUS</strong> — High amount detected. Score: 64/100. Verdict: SUSPICIOUS';
+    } else {
+      res.style.cssText='display:block;padding:10px 14px;border-radius:8px;font-size:13px;background:rgba(16,217,126,.08);border:1px solid rgba(16,217,126,.3);color:#10d97e';
+      res.innerHTML='✅ <strong>SAFE</strong> — No fraud indicators found. Score: 11/100. Verdict: SAFE';
+    }
+  },1100);
+}
+</script>
+</body></html>

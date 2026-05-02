@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Monitoring — FraudShield</title>
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Fraud<span class="dot">Shield</span><span class="chip">MONITOR</span></div>
+  <div class="nav-links nav-desktop">
+    <a href="/">Home</a>
+    <a href="/dashboard">Dashboard</a>
+    <span class="badge b-admin" style="padding:5px 12px" id="userBadge"></span>
+    <button class="t-btn" onclick="toggleTheme()">
+      <span id="themeIcon">🌙</span>
+      <div class="t-track" id="tTrack"><div class="t-thumb"></div></div>
+      <span id="themeLbl">Dark</span>
+    </button>
+    <a href="#" onclick="doLogout();return false" class="btn btn-g btn-sm">Logout</a>
+  </div>
+</header>
+
+<main class="container">
+
+  <div class="role-banner admin">📊 System Monitoring & Metrics</div>
+
+  <!-- KPIs -->
+  <div class="g4" style="margin-bottom:20px">
+    <div class="card">
+      <div class="kpi-lbl">Today's Requests</div>
+      <div class="kpi-num" id="todayRequests" style="color:var(--blue)">—</div>
+    </div>
+    <div class="card">
+      <div class="kpi-lbl">Avg Latency</div>
+      <div class="kpi-num" id="avgLatency" style="color:var(--ok)">—</div>
+      <div class="kpi-sub">milliseconds</div>
+    </div>
+    <div class="card">
+      <div class="kpi-lbl">Active Models</div>
+      <div class="kpi-num" id="activeModels" style="color:var(--purple)">—</div>
+    </div>
+    <div class="card">
+      <div class="kpi-lbl">System Health</div>
+      <div class="kpi-num" id="systemHealth" style="color:var(--ok)">✓</div>
+      <div class="kpi-sub">Operational</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="g2">
+    <div class="card">
+      <h3 style="margin-bottom:14px;font-weight:700">📈 Request Volume (Last 24h)</h3>
+      <canvas id="requestChart" height="200"></canvas>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:14px;font-weight:700">⏱️ Average Latency by Endpoint</h3>
+      <canvas id="latencyChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-top:20px">
+    <div class="card">
+      <h3 style="margin-bottom:14px;font-weight:700">🤖 Model Performance</h3>
+      <div id="modelPerformance">
+        <div style="color:var(--muted);font-size:13px">Loading...</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:14px;font-weight:700">📊 A/B Test Results</h3>
+      <div id="abTestResults">
+        <div style="color:var(--muted);font-size:13px">No active A/B tests</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Metrics Table -->
+  <div class="section">
+    <div class="sec-title">Recent Metrics</div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>Metric</th><th>Value</th><th>Labels</th><th>Timestamp</th></tr>
+        </thead>
+        <tbody id="metricsTable">
+          <tr><td colspan="4" style="color:var(--muted);text-align:center">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script src="common.js"></script>
+<script>
+if(!Auth.isLoggedIn()) location.href='/auth';
+
+const user = Auth.getUser();
+if(user.role !== 'admin'){ alert('Admin access required for monitoring!'); location.href='/dashboard'; }
+
+let requestChart = null;
+let latencyChart = null;
+
+async function loadMonitoringData() {
+  const d = await Auth.request('/api/monitoring/dashboard');
+  if(!d.ok) return;
+  
+  document.getElementById('todayRequests').textContent = d.stats.today_requests;
+  document.getElementById('avgLatency').textContent = d.stats.avg_latency_ms + 'ms';
+  document.getElementById('activeModels').textContent = d.stats.active_models;
+  
+  // Model performance
+  const perfDiv = document.getElementById('modelPerformance');
+  if(d.stats.recent_performance && d.stats.recent_performance.length) {
+    perfDiv.innerHTML = d.stats.recent_performance.map(p => `
+      <div style="margin-bottom:12px;padding:10px;background:var(--bg3);border-radius:8px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+          <strong>${p.model_name}</strong>
+          <span class="badge b-analyst">Fraud Rate: ${(p.fraud_rate * 100).toFixed(1)}%</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted)">
+          Latency: ${p.avg_latency_ms.toFixed(2)}ms | Predictions: ${p.prediction_count}
+        </div>
+        <div class="bar-t" style="margin-top:6px">
+          <div class="bar-f" style="width: ${p.fraud_rate * 100}%; background: var(--danger)"></div>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    perfDiv.innerHTML = '<div style="color:var(--muted)">No performance data yet</div>';
+  }
+}
+
+async function loadMetrics() {
+  const d = await Auth.request('/api/monitoring/metrics?hours=24');
+  if(!d.ok) return;
+  
+  // Update table
+  const tbody = document.getElementById('metricsTable');
+  if(d.metrics && d.metrics.length) {
+    tbody.innerHTML = d.metrics.slice(0,20).map(m => `
+      <tr>
+        <td style="font-family:monospace">${m.metric_name}</td>
+        <td><strong>${m.metric_value}</strong></td>
+        <td style="font-size:11px;color:var(--muted)">${m.labels || '{}'}</td>
+        <td style="font-size:11px;color:var(--muted2)">${m.timestamp.slice(0,16).replace('T',' ')}</td>
+      </tr>
+    `).join('');
+  }
+  
+  // Chart data - aggregate by hour
+  const last24h = d.metrics.filter(m => m.metric_name === 'request_count');
+  const hours = [...new Set(last24h.map(m => m.timestamp.slice(11,13)))].slice(-12);
+  const counts = hours.map(hour => {
+    return last24h.filter(m => m.timestamp.slice(11,13) === hour)
+      .reduce((sum, m) => sum + m.metric_value, 0);
+  });
+  
+  if(requestChart) requestChart.destroy();
+  requestChart = new Chart(document.getElementById('requestChart'), {
+    type: 'line',
+    data: { labels: hours, datasets: [{
+      label: 'Requests', data: counts, borderColor: '#3b8bff',
+      backgroundColor: 'rgba(59,139,255,.1)', fill: true, tension: 0.4
+    }]},
+    options: { responsive: true, maintainAspectRatio: true }
+  });
+  
+  // Latency by endpoint
+  const latencies = d.metrics.filter(m => m.metric_name === 'avg_latency_ms');
+  const endpointLatencies = {};
+  latencies.forEach(l => {
+    const labels = JSON.parse(l.labels || '{}');
+    if(labels.endpoint) {
+      if(!endpointLatencies[labels.endpoint]) endpointLatencies[labels.endpoint] = [];
+      endpointLatencies[labels.endpoint].push(l.metric_value);
+    }
+  });
+  
+  const endpoints = Object.keys(endpointLatencies);
+  const avgLatencies = endpoints.map(e => 
+    endpointLatencies[e].reduce((a,b) => a + b, 0) / endpointLatencies[e].length
+  );
+  
+  if(latencyChart) latencyChart.destroy();
+  latencyChart = new Chart(document.getElementById('latencyChart'), {
+    type: 'bar',
+    data: { labels: endpoints.slice(0,8), datasets: [{
+      label: 'Avg Latency (ms)', data: avgLatencies.slice(0,8),
+      backgroundColor: '#9f6aff', borderRadius: 6
+    }]},
+    options: { responsive: true, maintainAspectRatio: true }
+  });
+}
+
+async function loadABTests() {
+  const d = await Auth.request('/api/ab_tests');
+  if(!d.ok) return;
+  
+  const container = document.getElementById('abTestResults');
+  if(d.tests && d.tests.length) {
+    container.innerHTML = d.tests.map(test => `
+      <div style="margin-bottom:12px;padding:10px;background:var(--bg3);border-radius:8px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+          <strong>${test.test_name}</strong>
+          <span class="badge b-bank">Split: ${test.traffic_split * 100}%</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted)">
+          Model A: ${test.model_a.split('/').pop()} | Model B: ${test.model_b.split('/').pop()}
+        </div>
+        <div style="font-size:11px;color:var(--muted2);margin-top:5px">
+          Started: ${test.start_date.slice(0,16).replace('T',' ')}
+        </div>
+        <button class="btn btn-sm btn-g" style="margin-top:8px" onclick="viewABTestResults('${test.test_name}')">
+          View Results
+        </button>
+      </div>
+    `).join('');
+  } else {
+    container.innerHTML = '<div style="color:var(--muted);text-align:center;padding:20px">No active A/B tests. Create one to compare model performance.</div>';
+  }
+}
+
+async function viewABTestResults(testName) {
+  const d = await Auth.request(`/api/ab_tests/${testName}/results`);
+  if(!d.ok) return;
+  
+  const results = d.results;
+  let msg = `A/B Test Results: ${testName}\n\n`;
+  
+  const variantA = results.find(r => r.variant === 'A');
+  const variantB = results.find(r => r.variant === 'B');
+  
+  if(variantA) msg += `Variant A: ${variantA.predictions} predictions, Fraud Rate: ${(variantA.fraud_rate * 100).toFixed(1)}%, Avg Latency: ${variantA.avg_latency_ms.toFixed(2)}ms\n`;
+  if(variantB) msg += `Variant B: ${variantB.predictions} predictions, Fraud Rate: ${(variantB.fraud_rate * 100).toFixed(1)}%, Avg Latency: ${variantB.avg_latency_ms.toFixed(2)}ms\n`;
+  
+  if(variantA && variantB) {
+    const winner = variantB.fraud_rate > variantA.fraud_rate ? 'B' : 'A';
+    msg += `\n🏆 Winning Variant: ${winner}`;
+  }
+  
+  alert(msg);
+}
+
+async function doLogout() {
+  await Auth.request('/api/auth/logout', {method: 'POST'});
+  Auth.logout();
+}
+
+loadMonitoringData();
+loadMetrics();
+loadABTests();
+setInterval(() => {
+  loadMonitoringData();
+  loadMetrics();
+}, 30000);
+</script>
+</body></html>

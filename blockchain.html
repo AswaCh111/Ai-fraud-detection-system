@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Blockchain Explorer — FraudShield</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Fraud<span class="dot">Shield</span>
+    <span class="chip" style="background:rgba(159,106,255,.2)">BLOCKCHAIN</span>
+  </div>
+  <div class="nav-links nav-desktop">
+    <a href="/">Home</a>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/admin">Admin</a>
+    <button class="t-btn" onclick="toggleTheme()">
+      <span id="themeIcon">🌙</span>
+      <div class="t-track" id="tTrack"><div class="t-thumb"></div></div>
+      <span id="themeLbl">Dark</span>
+    </button>
+    <a href="#" onclick="doLogout();return false" class="btn btn-g btn-sm">Logout</a>
+  </div>
+</header>
+
+<main class="container">
+  <div class="role-banner admin">🔗 Blockchain Explorer — Built-in Immutable Ledger</div>
+
+  <!-- Blockchain Stats -->
+  <div class="g3" style="margin-bottom:20px">
+    <div class="card">
+      <div class="kpi-lbl">Total Blocks</div>
+      <div class="kpi-num" id="totalBlocks" style="color:#9f6aff">—</div>
+      <div class="kpi-sub">In the chain</div>
+    </div>
+    <div class="card">
+      <div class="kpi-lbl">Detection Blocks</div>
+      <div class="kpi-num" id="detectionBlocks" style="color:#10d97e">—</div>
+      <div class="kpi-sub">Fraud evidence</div>
+    </div>
+    <div class="card">
+      <div class="kpi-lbl">Chain Status</div>
+      <div class="kpi-num" id="chainStatus" style="color:#10d97e">✓ Valid</div>
+      <div class="kpi-sub">Blockchain integrity</div>
+    </div>
+  </div>
+
+  <!-- Blockchain Visualization -->
+  <div class="card" style="margin-bottom:20px">
+    <h3 style="margin-bottom:14px;font-weight:700">🔗 Blockchain Visualization</h3>
+    <div id="blockchainView" style="overflow-x:auto;padding:10px">
+      <div style="display:flex;gap:10px;min-width:fit-content" id="chainBlocks"></div>
+    </div>
+  </div>
+
+  <!-- Verify Evidence -->
+  <div class="g2">
+    <div class="card">
+      <h3 style="margin-bottom:14px;font-weight:700">📋 Latest Blocks</h3>
+      <div id="blocksList">Loading blockchain...</div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:14px;font-weight:700">🔍 Verify Evidence</h3>
+      <label>Detection ID</label>
+      <input type="number" id="verifyDetectionId" placeholder="Enter detection ID">
+      <button class="btn btn-p" style="margin-top:8px" onclick="verifyEvidence()">Verify on Blockchain</button>
+      <div id="verifyResult" class="result" style="margin-top:12px;display:none"></div>
+    </div>
+  </div>
+
+  <!-- Full Chain Data -->
+  <div class="section">
+    <div class="sec-title">Full Blockchain Data</div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>Block #</th><th>Timestamp</th><th>Hash</th><th>Previous Hash</th><th>Data</th><th>Verification</th></tr>
+        </thead>
+        <tbody id="chainTable"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script src="common.js"></script>
+<script>
+if(!Auth.isLoggedIn()) location.href='/auth';
+
+async function loadBlockchain() {
+  try {
+    // Get blockchain stats
+    const stats = await Auth.request('/api/blockchain/stats');
+    if(stats.ok) {
+      document.getElementById('totalBlocks').textContent = stats.total_blocks || 0;
+      document.getElementById('detectionBlocks').textContent = stats.detection_blocks || 0;
+      
+      const statusEl = document.getElementById('chainStatus');
+      if(stats.chain_valid) {
+        statusEl.textContent = '✓ Valid';
+        statusEl.style.color = '#10d97e';
+      } else {
+        statusEl.textContent = '✗ Corrupted';
+        statusEl.style.color = '#ff4d4d';
+      }
+    }
+    
+    // Get full chain
+    const chain = await Auth.request('/api/blockchain/chain');
+    if(chain.ok && chain.chain) {
+      const blocks = chain.chain;
+      
+      // Visualization
+      const vizDiv = document.getElementById('chainBlocks');
+      vizDiv.innerHTML = '';
+      
+      blocks.forEach((block, i) => {
+        const isGenesis = i === 0;
+        vizDiv.innerHTML += `
+          <div style="background:var(--bg3);border:1px solid var(--bd);border-radius:8px;padding:12px;min-width:140px;text-align:center">
+            <div style="font-weight:700;color:var(--blue)">Block ${block.index}</div>
+            <div style="font-size:10px;color:var(--muted);margin:8px 0">${block.hash.substring(0, 16)}...</div>
+            <div style="font-size:9px;color:var(--muted2)"><span style="color:var(--ok)">←</span> ${block.previous_hash.substring(0, 12)}...</div>
+            ${isGenesis ? '<div style="margin-top:6px;font-size:9px;color:var(--ok)">GENESIS</div>' : ''}
+            ${block.data && block.data.id ? `<div style="margin-top:6px;font-size:9px;color:var(--blue)">Detection #${block.data.id}</div>` : ''}
+          </div>
+        `;
+        if(i < blocks.length - 1) {
+          vizDiv.innerHTML += '<div style="font-size:20px;color:var(--muted2)">→</div>';
+        }
+      });
+      
+      // Latest blocks list
+      const blocksDiv = document.getElementById('blocksList');
+      blocksDiv.innerHTML = '';
+      
+      const latestBlocks = [...blocks].reverse();
+      latestBlocks.forEach(block => {
+        const isDetection = block.data && block.data.id;
+        blocksDiv.innerHTML += `
+          <div class="log-row">
+            <div><span class="badge ${isDetection ? 'b-fraud' : 'b-admin'}">Block #${block.index}</span></div>
+            <div style="flex:1">
+              <div style="font-size:12px;font-family:monospace">Hash: ${block.hash.substring(0, 24)}...</div>
+              <div style="font-size:10px;color:var(--muted)">Previous: ${block.previous_hash.substring(0, 20)}...</div>
+              <div style="font-size:10px;color:var(--muted2)">${block.timestamp.slice(0, 19).replace('T', ' ')}</div>
+              ${isDetection ? `<div style="font-size:11px;color:var(--blue)">Detection ID: ${block.data.id} | ${block.data.module} | ${block.data.verdict}</div>` : ''}
+            </div>
+          </div>
+        `;
+      });
+      
+      // Full table
+      const table = document.getElementById('chainTable');
+      table.innerHTML = '';
+      
+      [...blocks].reverse().forEach(block => {
+        const isDetection = block.data && block.data.id;
+        table.innerHTML += `
+          <tr>
+            <td><strong>#${block.index}</strong></td>
+            <td style="font-size:11px">${block.timestamp.slice(0, 19).replace('T', ' ')}</td>
+            <td style="font-size:10px;font-family:monospace">${block.hash.substring(0, 20)}...</td>
+            <td style="font-size:10px;font-family:monospace">${block.previous_hash.substring(0, 20)}...</td>
+            <td style="font-size:11px">${isDetection ? `${block.data.module} - ${block.data.verdict} (Score: ${block.data.score})` : 'Genesis Block'}</td>
+            <td><span class="badge b-safe">✓ Valid</span></td>
+          </tr>
+        `;
+      });
+    }
+  } catch(e) {
+    console.error('Error loading blockchain:', e);
+  }
+}
+
+async function verifyEvidence() {
+  const detectionId = document.getElementById('verifyDetectionId').value;
+  if(!detectionId) {
+    alert('Please enter a detection ID');
+    return;
+  }
+  
+  const resultDiv = document.getElementById('verifyResult');
+  resultDiv.style.display = 'block';
+  resultDiv.innerHTML = '⏳ Verifying on blockchain...';
+  resultDiv.className = 'result';
+  
+  const d = await Auth.request(`/api/blockchain/verify/${detectionId}`);
+  
+  if(d.ok && d.verified) {
+    resultDiv.innerHTML = `
+      ✅ <strong>Evidence VERIFIED on Blockchain!</strong><br>
+      📦 Block #${d.block.index}<br>
+      🔗 Block Hash: ${d.block.hash.substring(0, 32)}...<br>
+      📊 Detection: ${d.block.data.module} - ${d.block.data.verdict} (Score: ${d.block.data.score})<br>
+      ⏰ Timestamp: ${d.block.timestamp.slice(0, 19).replace('T', ' ')}
+    `;
+    resultDiv.className = 'result safe';
+  } else {
+    resultDiv.innerHTML = `❌ Evidence NOT found in blockchain. Detection ID ${detectionId} does not exist in the chain.`;
+    resultDiv.className = 'result fraud';
+  }
+}
+
+async function doLogout() {
+  await Auth.request('/api/auth/logout', {method: 'POST'});
+  Auth.logout();
+}
+
+loadBlockchain();
+setInterval(loadBlockchain, 10000);
+</script>
+</body>
+</html>

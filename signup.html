@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Register — FraudShield</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><a href="/" style="text-decoration:none;color:inherit">Fraud<span class="dot">Shield</span></a></div>
+  <div class="nav-links">
+    <button class="t-btn" onclick="toggleTheme()">
+      <span id="themeIcon">🌙</span>
+      <div class="t-track" id="tTrack"><div class="t-thumb"></div></div>
+      <span id="themeLbl">Dark</span>
+    </button>
+    <a href="/auth" class="btn btn-g btn-sm">Login</a>
+  </div>
+</header>
+
+<main class="container">
+  <div class="auth-box card">
+    <div style="font-size:36px;margin-bottom:12px">🛡️</div>
+    <h2>Create Account</h2>
+    <p style="color:var(--muted);font-size:14px;margin:4px 0 20px">Join the FraudShield platform</p>
+    <div class="auth-msg" id="authMsg"></div>
+
+    <div class="two-col">
+      <div><label>First Name</label><input type="text" id="fn" placeholder="Enter First Name"></div>
+      <div><label>Last Name</label><input type="text" id="ln" placeholder="Enter Last Name"></div>
+    </div>
+
+    <label>Email Address</label>
+    <input type="email" id="em" placeholder="you@example.com">
+
+    <label>Password (min 8 chars)</label>
+    <input type="password" id="pw" placeholder="Strong password">
+
+    <label>Select Your Role</label>
+    <div class="role-tabs">
+      <button class="role-tab selected" data-role="analyst" onclick="selRole(this)">🔍 Analyst</button>
+      <button class="role-tab" data-role="bank" onclick="selRole(this)">🏦 Bank Officer</button>
+      <button class="role-tab" data-role="viewer" onclick="selRole(this)">👁️ Viewer</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted2);margin-top:8px">Note: Admin role cannot be self-assigned. Contact existing admin.</p>
+    <input type="hidden" id="rl" value="analyst">
+
+    <button class="btn btn-p btn-full" style="margin-top:16px;padding:12px" onclick="doSignup()">
+      <span class="spin" id="sp"></span><span id="btnTxt">Create Account</span>
+    </button>
+
+    <p style="text-align:center;margin-top:16px;font-size:13px;color:var(--muted)">
+      Already have account? <a href="/auth" style="color:var(--blue)">Sign in</a>
+    </p>
+  </div>
+</main>
+
+<script src="common.js"></script>
+<script>
+if(Auth.isLoggedIn()) location.href='/dashboard';
+
+function selRole(btn){
+  document.querySelectorAll('.role-tab').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('rl').value=btn.dataset.role;
+}
+
+function showMsg(txt,bad){
+  const m=document.getElementById('authMsg');
+  m.className='auth-msg show '+(bad?'err':'ok');
+  m.textContent=txt;
+}
+
+async function doSignup(){
+  spin('sp',true);
+  document.getElementById('btnTxt').textContent='Creating...';
+  const d=await Auth.request('/api/auth/signup',{method:'POST',body:JSON.stringify({
+    firstName:document.getElementById('fn').value.trim(),
+    lastName:document.getElementById('ln').value.trim(),
+    email:document.getElementById('em').value.trim(),
+    password:document.getElementById('pw').value,
+    role:document.getElementById('rl').value
+  })});
+  if(d.ok){
+    Auth.setSession(d.token,d.user);
+    showMsg('Account created! Redirecting...', false);
+    const role=d.user.role;
+    setTimeout(()=>{
+      if(role==='admin') location.href='/admin';
+      else if(role==='bank') location.href='/bank';
+      else location.href='/dashboard';
+    },800);
+  } else {
+    showMsg(d.error||'Signup failed', true);
+    spin('sp',false);
+    document.getElementById('btnTxt').textContent='Create Account';
+  }
+}
+</script>
+</body></html>

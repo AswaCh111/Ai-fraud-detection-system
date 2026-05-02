@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Login — FraudShield</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><a href="/" style="text-decoration:none;color:inherit">Fraud<span class="dot">Shield</span></a></div>
+  <div class="nav-links">
+    <button class="t-btn" onclick="toggleTheme()">
+      <span id="themeIcon">🌙</span>
+      <div class="t-track" id="tTrack"><div class="t-thumb"></div></div>
+      <span id="themeLbl">Dark</span>
+    </button>
+    <a href="/signup" class="btn btn-p btn-sm">Register</a>
+  </div>
+</header>
+
+<main class="container">
+  <div class="auth-box card">
+    <div style="font-size:36px;margin-bottom:12px">🛡️</div>
+    <h2>Welcome Back</h2>
+    <p style="color:var(--muted);font-size:14px;margin:4px 0 20px">Sign in to your FraudShield account</p>
+    <div class="auth-msg" id="authMsg"></div>
+
+    <label>Email Address</label>
+    <input type="email" id="em" placeholder="you@example.com" autofocus>
+
+    <label>Password</label>
+    <input type="password" id="pw" placeholder="Your password">
+
+    <button class="btn btn-p btn-full" style="margin-top:16px;padding:12px" onclick="doLogin()">
+      <span class="spin" id="sp"></span><span id="btnTxt">Sign In</span>
+    </button>
+
+    <div style="margin:14px 0;text-align:center;color:var(--muted2);font-size:12px">── Demo Accounts ──</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+      <button class="btn btn-sm" style="background:rgba(159,106,255,.1);border:1px solid rgba(159,106,255,.2);color:#9f6aff;font-size:11px"
+        onclick="fillDemo('admin@fraudshield.com','adminpass123')">👑 Admin</button>
+      <button class="btn btn-sm" style="background:rgba(0,212,200,.1);border:1px solid rgba(0,212,200,.2);color:#00d4c8;font-size:11px"
+        onclick="fillDemo('bank@fraudshield.com','bankpass123')">🏦 Bank</button>
+      <button class="btn btn-sm" style="background:rgba(59,139,255,.1);border:1px solid rgba(59,139,255,.2);color:#3b8bff;font-size:11px"
+        onclick="fillDemo('analyst@fraudshield.com','analystpass')">🔍 Analyst</button>
+    </div>
+
+    <p style="text-align:center;margin-top:18px;font-size:13px;color:var(--muted)">
+      No account? <a href="/signup" style="color:var(--blue)">Register here</a>
+    </p>
+  </div>
+</main>
+
+<script src="common.js"></script>
+<script>
+if(Auth.isLoggedIn()) location.href='/dashboard';
+
+function showMsg(txt,bad){
+  const m=document.getElementById('authMsg');
+  m.className='auth-msg show '+(bad?'err':'ok');
+  m.textContent=txt;
+}
+
+function fillDemo(em,pw){
+  document.getElementById('em').value=em;
+  document.getElementById('pw').value=pw;
+}
+
+async function doLogin(){
+  spin('sp',true);
+  document.getElementById('btnTxt').textContent='Signing in...';
+  const d=await Auth.request('/api/auth/login',{method:'POST',body:JSON.stringify({
+    email:document.getElementById('em').value.trim(),
+    password:document.getElementById('pw').value
+  })});
+  if(d.ok){
+    Auth.setSession(d.token,d.user);
+    showMsg('Login successful! Redirecting...', false);
+    // Route by role
+    const role=d.user.role;
+    setTimeout(()=>{
+      if(role==='admin') location.href='/admin';
+      else if(role==='bank') location.href='/bank';
+      else location.href='/dashboard';
+    },800);
+  } else {
+    showMsg(d.error||'Login failed', true);
+    spin('sp',false);
+    document.getElementById('btnTxt').textContent='Sign In';
+  }
+}
+
+document.addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+</script>
+</body></html>

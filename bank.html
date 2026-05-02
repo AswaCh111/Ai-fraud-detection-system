@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Bank Dashboard — FraudShield</title>
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Fraud<span class="dot">Shield</span><span class="chip" style="background:rgba(0,212,200,.15);color:#00d4c8">BANK</span></div>
+  <div class="nav-links nav-desktop">
+    <a href="/">Home</a>
+    <span class="badge b-bank" style="padding:5px 12px">🏦 Bank Officer</span>
+    <button class="t-btn" onclick="toggleTheme()">
+      <span id="themeIcon">🌙</span>
+      <div class="t-track" id="tTrack"><div class="t-thumb"></div></div>
+      <span id="themeLbl">Dark</span>
+    </button>
+    <a href="#" onclick="Auth.logout();return false" class="btn btn-g btn-sm">Logout</a>
+  </div>
+  <button class="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+</header>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="/">Home</a>
+  <a href="#" onclick="Auth.logout();return false">Logout</a>
+</div>
+
+<main class="container">
+
+  <div class="role-banner bank">🏦 Bank Officer Dashboard — Transaction & Document Focus</div>
+
+  <!-- KPIs -->
+  <div class="g4" style="margin-bottom:20px">
+    <div class="card" style="border-color:rgba(0,212,200,.2)">
+      <div class="kpi-lbl">Transactions Checked</div>
+      <div class="kpi-num" id="bTotal" style="color:#00d4c8">—</div>
+      <div class="kpi-sub">Today</div>
+    </div>
+    <div class="card">
+      <div class="kpi-lbl">Fraud Transactions</div>
+      <div class="kpi-num" id="bFraud" style="color:var(--danger)">—</div>
+      <div class="kpi-sub">Blocked</div>
+    </div>
+    <div class="card">
+      <div class="kpi-lbl">Suspicious</div>
+      <div class="kpi-num" id="bSusp" style="color:var(--warn)">—</div>
+      <div class="kpi-sub">Under review</div>
+    </div>
+    <div class="card">
+      <div class="kpi-lbl">Cleared Safe</div>
+      <div class="kpi-num" id="bSafe" style="color:var(--ok)">—</div>
+      <div class="kpi-sub">Approved</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="pill-nav">
+    <button class="pill active" onclick="showBankTab('transaction',this)">💳 Transaction Fraud</button>
+    <button class="pill" onclick="showBankTab('document',this)">📄 Document Verify</button>
+    <button class="pill" onclick="showBankTab('reports',this)">📈 Bank Reports</button>
+  </div>
+
+  <!-- TAB: TRANSACTION -->
+  <div class="bank-tab" id="btab-transaction">
+    <div class="g2">
+      <div class="card">
+        <h3 style="margin-bottom:16px;font-weight:700">💳 Transaction Risk Analyzer</h3>
+        <label>Transaction Amount (PKR)</label>
+        <input type="number" id="txAmt" value="25000" placeholder="e.g. 50000">
+        <label>Hour of Day (24hr format)</label>
+        <input type="number" id="txHour" value="14" min="0" max="23">
+        <label>Transactions per Hour (frequency)</label>
+        <input type="number" id="txFreq" value="2">
+        <label>Location Risk Score (0 = safe, 1 = risky)</label>
+        <input type="number" id="txLoc" value="0.2" step="0.1" min="0" max="1">
+
+        <div style="margin-top:14px;padding:12px;background:var(--bg3);border:1px solid var(--bd);border-radius:9px;font-size:12px;color:var(--muted)">
+          💡 <strong style="color:var(--text)">Bank Tip:</strong> Late night transactions (2am–6am) with high amounts and foreign locations are highest risk.
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-p" style="flex:1" onclick="bankTx()"><span class="spin" id="txSp"></span>Analyze</button>
+          <button class="btn btn-g btn-sm" onclick="setDemo(95000,3,12,0.9)">⚠️ High Risk</button>
+          <button class="btn btn-g btn-sm" onclick="setDemo(5000,10,1,0.1)">✅ Normal</button>
+        </div>
+        <div class="result" id="txOut">Enter transaction details and click Analyze.</div>
+      </div>
+
+      <!-- RISK BREAKDOWN CARD -->
+      <div class="card">
+        <h3 style="margin-bottom:16px;font-weight:700">📊 Risk Factor Chart</h3>
+        <canvas id="riskChart" height="200"></canvas>
+        <div style="margin-top:16px">
+          <h4 style="font-size:13px;margin-bottom:10px;color:var(--muted)">TRANSACTION LOG</h4>
+          <div id="txLog">
+            <div style="color:var(--muted);font-size:13px;text-align:center;padding:14px">No transactions yet today</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: DOCUMENT -->
+  <div class="bank-tab" id="btab-document" style="display:none">
+    <div class="g2">
+      <div class="card">
+        <h3 style="margin-bottom:16px;font-weight:700">📄 Document Verification</h3>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.5">
+          Verify bank documents, invoices, cheques, and ID documents for tampering or forgery.
+        </p>
+        <label>Upload Document (PDF recommended)</label>
+        <input type="file" id="docFile" accept=".pdf,.doc,.docx,.txt">
+        <button class="btn btn-p" style="width:100%;margin-top:12px" onclick="bankDoc()">
+          <span class="spin" id="docSp"></span>Verify Document
+        </button>
+        <div class="result" id="docOut">Upload a bank document, invoice, or ID to verify authenticity.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:16px;font-weight:700">🏦 Document Types Supported</h3>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="card" style="padding:14px;border-color:rgba(0,212,200,.2)">
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px;color:#00d4c8">📜 Bank Invoices</div>
+            <div style="font-size:12px;color:var(--muted)">Check metadata for tampering in payment records</div>
+          </div>
+          <div class="card" style="padding:14px;border-color:rgba(0,212,200,.2)">
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px;color:#00d4c8">🪪 ID Documents</div>
+            <div style="font-size:12px;color:var(--muted)">Detect forged or altered identification documents</div>
+          </div>
+          <div class="card" style="padding:14px;border-color:rgba(0,212,200,.2)">
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px;color:#00d4c8">💵 Cheques</div>
+            <div style="font-size:12px;color:var(--muted)">Verify scanned cheques for suspicious alterations</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: REPORTS -->
+  <div class="bank-tab" id="btab-reports" style="display:none">
+    <div class="g2">
+      <div class="card">
+        <h3 style="margin-bottom:16px;font-weight:700">📈 Transaction Fraud Trend</h3>
+        <canvas id="trendChart" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:16px;font-weight:700">🔢 Risk Score Distribution</h3>
+        <canvas id="distChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3 style="margin-bottom:14px;font-weight:700">📋 All Transaction Records</h3>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr>
+            <th>Verdict</th><th>Score</th><th>IPFS Hash</th><th>Officer</th><th>Timestamp</th>
+          </tr></thead>
+          <tbody id="bankTxTbl"><tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- CHAT FAB -->
+<button class="fab" style="background:linear-gradient(135deg,#00b4a8,#007a74)" onclick="toggleChat()">🤖</button>
+<div class="chat-win" id="chatWin">
+  <div class="chat-hd" style="background:linear-gradient(135deg,#00b4a8,#007a74)"><span>🏦 Bank AI</span><button class="chat-x" onclick="toggleChat()">×</button></div>
+  <div class="chat-msgs" id="chatMsgs"><div class="cm bot">Bank dashboard ready! Ask about transaction risk or document verification. 🏦</div></div>
+  <div class="chat-bar">
+    <input class="chat-in" id="chatIn" placeholder="Ask..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" style="background:#00b4a8" onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+if(!Auth.isLoggedIn()) location.href='/auth';
+const me = Auth.getUser();
+if(me.role !== 'bank' && me.role !== 'admin'){ alert('Bank access required!'); location.href='/dashboard'; }
+
+let riskChartInst=null, trendInst=null, distInst=null;
+const txHistory=[];
+
+function showBankTab(name,btn){
+  document.querySelectorAll('.bank-tab').forEach(t=>t.style.display='none');
+  document.querySelectorAll('.pill').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btab-'+name).style.display='block';
+  btn.classList.add('active');
+  if(name==='reports') loadReports();
+}
+
+function setDemo(a,h,f,l){
+  document.getElementById('txAmt').value=a;
+  document.getElementById('txHour').value=h;
+  document.getElementById('txFreq').value=f;
+  document.getElementById('txLoc').value=l;
+}
+
+async function bankTx(){
+  spin('txSp',true);
+  const amt=Number(document.getElementById('txAmt').value||0);
+  const hr=Number(document.getElementById('txHour').value||12);
+  const fr=Number(document.getElementById('txFreq').value||1);
+  const lc=Number(document.getElementById('txLoc').value||0.2);
+  const d=await Auth.request('/api/analyze/transaction',{method:'POST',body:JSON.stringify({amount:amt,hour:hr,frequency:fr,locationRisk:lc})});
+  spin('txSp',false);
+  setResult('txOut',d);
+  if(d.ok){
+    loadSummary();
+    txHistory.unshift({verdict:d.verdict,score:d.score,amount:amt,time:new Date().toLocaleTimeString()});
+    renderTxLog();
+    updateRiskChart(d.shap||[]);
+  }
+}
+
+async function bankDoc(){
+  const f=document.getElementById('docFile').files[0];
+  if(!f){ document.getElementById('docOut').textContent='⚠️ Please select a document file.'; return; }
+  spin('docSp',true);
+  const fd=new FormData(); fd.append('file',f);
+  const d=await Auth.request('/api/analyze/document',{method:'POST',body:fd});
+  spin('docSp',false);
+  setResult('docOut',d);
+  if(d.ok) loadSummary();
+}
+
+function renderTxLog(){
+  const el=document.getElementById('txLog'); el.innerHTML='';
+  txHistory.slice(0,5).forEach(t=>{
+    el.innerHTML+=`<div class="log-row" style="padding:9px 12px">
+      <span class="badge ${verdictClass(t.verdict)}">${t.verdict}</span>
+      <div style="flex:1">
+        <span style="font-weight:600;font-size:13px">PKR ${t.amount.toLocaleString()}</span>
+        <span style="color:var(--muted);font-size:12px"> · Score: ${t.score}</span>
+        <div class="log-meta">${t.time}</div>
+      </div>
+    </div>`;
+  });
+}
+
+function updateRiskChart(shap){
+  const labels=shap.map(s=>s.feature);
+  const data=shap.map(s=>s.impact);
+  const colors=data.map(v=>v>15?'#ff4d4d':v>8?'#f5a623':'#10d97e');
+  if(riskChartInst) riskChartInst.destroy();
+  riskChartInst=new Chart(document.getElementById('riskChart'),{
+    type:'bar',
+    data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:6,borderWidth:0}]},
+    options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{
+      x:{ticks:{color:'var(--muted)'},grid:{color:'rgba(59,139,255,.06)'}},
+      y:{ticks:{color:'var(--text)'},grid:{display:false}}
+    }}
+  });
+}
+
+async function loadSummary(){
+  const d=await Auth.request('/api/dashboard/summary');
+  if(!d.ok) return;
+  const txItems=d.items.filter(i=>i.module==='transaction');
+  document.getElementById('bTotal').textContent=txItems.length;
+  document.getElementById('bFraud').textContent=txItems.filter(i=>i.verdict==='FRAUD').length;
+  document.getElementById('bSusp').textContent=txItems.filter(i=>i.verdict==='SUSPICIOUS').length;
+  document.getElementById('bSafe').textContent=txItems.filter(i=>i.verdict==='SAFE').length;
+}
+
+async function loadReports(){
+  const d=await Auth.request('/api/bank/transactions');
+  if(!d.ok) return;
+  const items=d.transactions;
+
+  // Table
+  const tb=document.getElementById('bankTxTbl'); tb.innerHTML='';
+  if(!items.length){ tb.innerHTML='<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">No transactions yet</td></tr>'; }
+  else items.forEach(i=>{
+    tb.innerHTML+=`<tr>
+      <td><span class="badge ${verdictClass(i.verdict)}">${i.verdict}</span></td>
+      <td style="font-weight:700;color:${verdictColor(i.verdict)}">${i.score}</td>
+      <td style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace">${(i.ipfs_hash||'').slice(0,24)}...</td>
+      <td style="color:var(--muted);font-size:12px">${i.user_email||'—'}</td>
+      <td style="color:var(--muted);font-size:11px">${(i.created_at||'').slice(0,16).replace('T',' ')}</td>
+    </tr>`;
+  });
+
+  // Trend chart (mock 7-day)
+  const labels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const fraudData=labels.map(()=>Math.floor(Math.random()*8+2));
+  const safeData=labels.map(()=>Math.floor(Math.random()*20+10));
+  if(trendInst) trendInst.destroy();
+  trendInst=new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Fraud',data:fraudData,borderColor:'#ff4d4d',backgroundColor:'rgba(255,77,77,.1)',tension:.4,fill:true},
+      {label:'Safe',data:safeData,borderColor:'#10d97e',backgroundColor:'rgba(16,217,126,.1)',tension:.4,fill:true}
+    ]},
+    options:{plugins:{legend:{labels:{color:'var(--text)'}}},scales:{
+      y:{ticks:{color:'var(--muted)'},grid:{color:'rgba(59,139,255,.06)'}},
+      x:{ticks:{color:'var(--muted)'},grid:{display:false}}
+    }}
+  });
+
+  // Distribution doughnut
+  const fraud=items.filter(i=>i.verdict==='FRAUD').length;
+  const susp=items.filter(i=>i.verdict==='SUSPICIOUS').length;
+  const safe=items.filter(i=>i.verdict==='SAFE').length;
+  if(distInst) distInst.destroy();
+  distInst=new Chart(document.getElementById('distChart'),{
+    type:'doughnut',
+    data:{labels:['Safe','Suspicious','Fraud'],datasets:[{
+      data:[safe,susp,fraud],backgroundColor:['#10d97e','#f5a623','#ff4d4d'],borderWidth:0,hoverOffset:6
+    }]},
+    options:{plugins:{legend:{labels:{color:'var(--text)'}}},cutout:'60%'}
+  });
+}
+
+loadSummary();
+setInterval(loadSummary,30000);
+</script>
+</body></html>

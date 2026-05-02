@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Admin Panel — FraudShield</title>
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Fraud<span class="dot">Shield</span>
+    <span class="chip" style="background:rgba(159,106,255,.15);color:#9f6aff">ADMIN</span>
+  </div>
+  <div class="nav-links nav-desktop">
+    <a href="/">Home</a>
+    <a href="/dashboard">Dashboard</a>
+    <div style="position:relative;cursor:pointer" onclick="toggleNotif()">
+      <span style="font-size:20px">🔔</span>
+      <span id="notifDot" style="position:absolute;top:-2px;right:-2px;width:8px;height:8px;
+            background:#ff4d4d;border-radius:50%;display:none"></span>
+    </div>
+    <button class="t-btn" onclick="toggleTheme()">
+      <span id="themeIcon">🌙</span>
+      <div class="t-track" id="tTrack"><div class="t-thumb"></div></div>
+      <span id="themeLbl">Dark</span>
+    </button>
+    <a href="#" onclick="doLogout();return false" class="btn btn-g btn-sm">Logout</a>
+  </div>
+  <button class="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+</header>
+
+<!-- NOTIF PANEL -->
+<div id="notifPanel" style="display:none;position:fixed;top:64px;right:20px;z-index:998;
+     width:300px;background:var(--bg2);border:1px solid var(--bd2);border-radius:14px;
+     box-shadow:0 20px 50px rgba(0,0,0,.5);overflow:hidden">
+  <div style="padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center">
+    <span style="font-weight:700;font-size:14px">Notifications</span>
+    <button onclick="markAllRead()" style="font-size:11px;color:var(--blue);background:none;border:none;cursor:pointer">Mark all read</button>
+  </div>
+  <div id="notifList" style="max-height:320px;overflow-y:auto;padding:8px"></div>
+</div>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="/">Home</a><a href="/dashboard">Dashboard</a>
+  <a href="#" onclick="doLogout();return false">Logout</a>
+</div>
+
+<div class="admin-layout">
+  <!-- SIDEBAR -->
+  <aside class="admin-sidebar">
+    <h4>Overview</h4>
+    <a class="sidebar-link active" onclick="showSec('overview',this)"><span class="ic">📊</span>Overview</a>
+    <a class="sidebar-link" onclick="showSec('activity',this)"><span class="ic">📡</span>Live Activity</a>
+    <a class="sidebar-link" onclick="showSec('detections',this)"><span class="ic">🔍</span>All Detections</a>
+    
+    <h4>Management</h4>
+    <a class="sidebar-link" onclick="showSec('users',this)"><span class="ic">👥</span>Users</a>
+    <a class="sidebar-link" onclick="showSec('broadcast',this)"><span class="ic">📢</span>Broadcast</a>
+    <a class="sidebar-link" onclick="showSec('settings',this)"><span class="ic">⚙️</span>Settings</a>
+    <a class="sidebar-link" onclick="showSec('ml',this)"><span class="ic">🤖</span>ML Management</a>
+    <a class="sidebar-link" onclick="showSec('webhooks',this)"><span class="ic">🔗</span>Webhooks</a>
+    <a class="sidebar-link" onclick="showSec('reports',this)"><span class="ic">📊</span>Reports</a>
+    
+    <h4>Blockchain</h4>
+    <a class="sidebar-link" href="/blockchain"><span class="ic">🔗</span>Blockchain Explorer</a>
+    
+    <h4>Links</h4>
+    <a class="sidebar-link" href="/dashboard"><span class="ic">🖥️</span>Analyst View</a>
+    <a class="sidebar-link" href="/bank"><span class="ic">🏦</span>Bank View</a>
+    <a class="sidebar-link" href="/viewer"><span class="ic">👁️</span>Viewer View</a>
+    <a class="sidebar-link" href="/monitoring"><span class="ic">📊</span>Monitoring</a>
+  </aside>
+
+  <div class="admin-main">
+    <div class="role-banner admin" style="margin-bottom:20px">
+      👑 Admin Panel — Full Platform Control &nbsp;|&nbsp;
+      <span id="onlineCount" style="color:#10d97e;font-size:13px">● Loading users...</span>
+    </div>
+
+    <!-- ── OVERVIEW ── -->
+    <div id="sec-overview">
+      <div class="sec-label">Platform Overview</div>
+      <div class="sec-title">System Statistics</div>
+      <div class="g4" style="margin-bottom:20px">
+        <div class="card"><div class="kpi-lbl">Total Users</div><div class="kpi-num" id="aUsers" style="color:#9f6aff">—</div></div>
+        <div class="card"><div class="kpi-lbl">Total Detections</div><div class="kpi-num" id="aDet" style="color:var(--blue)">—</div></div>
+        <div class="card"><div class="kpi-lbl">Fraud Caught</div><div class="kpi-num" id="aFraud" style="color:var(--danger)">—</div></div>
+        <div class="card"><div class="kpi-lbl">Safe Cleared</div><div class="kpi-num" id="aSafe" style="color:var(--ok)">—</div></div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <h3 style="margin-bottom:14px;font-weight:700">📊 Verdict Chart</h3>
+          <canvas id="adminChart" height="200"></canvas>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px;font-weight:700">🧩 Module Breakdown</h3>
+          <div id="moduleStats"><div style="color:var(--muted);font-size:13px">Loading...</div></div>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <button class="btn btn-p" onclick="exportReport('report')" style="margin-right:8px">📄 Export Full Report</button>
+        <button class="btn btn-g" onclick="loadAll()">🔄 Refresh</button>
+        <a href="/blockchain" class="btn btn-p" style="background:linear-gradient(135deg,#9f6aff,#7a4fcc);margin-left:8px">🔗 Blockchain Explorer</a>
+      </div>
+    </div>
+
+    <!-- ── LIVE ACTIVITY ── -->
+    <div id="sec-activity" style="display:none">
+      <div class="sec-label">Real-time Monitoring</div>
+      <div class="sec-title">Live Activity Feed</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <div class="live-dot"></div>
+        <span style="font-size:13px;color:var(--ok)">Auto-refreshing every 5 seconds</span>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin-bottom:12px;font-weight:700">🟢 Online Users</h3>
+        <div id="onlineUsers" style="display:flex;flex-wrap:wrap;gap:8px"><div style="color:var(--muted);font-size:13px">Loading...</div></div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr><th>User</th><th>Role</th><th>Action</th><th>Detail</th><th>Time</th></tr>
+          </thead>
+          <tbody id="activityTbl"><tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── ALL DETECTIONS ── -->
+    <div id="sec-detections" style="display:none">
+      <div class="sec-label">Evidence Chain</div>
+      <div class="sec-title">All Detections</div>
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+        <input id="detSearch" type="text" placeholder="Search..." style="max-width:280px;margin:0" oninput="filterDet()">
+        <select id="detModule" style="width:auto;margin:0" onchange="filterDet()">
+          <option value="all">All Modules</option>
+          <option value="transaction">Transaction</option>
+          <option value="spam">Spam</option>
+          <option value="image">Image</option>
+          <option value="document">Document</option>
+          <option value="video">Video</option>
+        </select>
+        <select id="detVerdict" style="width:auto;margin:0" onchange="filterDet()">
+          <option value="all">All Verdicts</option>
+          <option value="FRAUD">Fraud</option>
+          <option value="SUSPICIOUS">Suspicious</option>
+          <option value="SAFE">Safe</option>
+        </select>
+        <button class="btn btn-p btn-sm" onclick="exportReport('csv')">📄 Export CSV</button>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr><th>#</th><th>Module</th><th>Verdict</th><th>Score</th><th>Officer</th><th>Time</th></tr>
+          </thead>
+          <tbody id="detTbl"><tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── USERS ── -->
+    <div id="sec-users" style="display:none">
+      <div class="sec-label">User Management</div>
+      <div class="sec-title">All Users</div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last Active</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="usersTbl"><tr><td colspan="7" style="color:var(--muted);text-align:center;padding:20px">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── BROADCAST ── -->
+    <div id="sec-broadcast" style="display:none">
+      <div class="sec-label">Communication</div>
+      <div class="sec-title">Broadcast Notification</div>
+      <div class="card" style="max-width:560px">
+        <h3 style="margin-bottom:14px;font-weight:700">📢 Send to All Users</h3>
+        <label>Message</label>
+        <textarea id="broadcastMsg" rows="4" placeholder="Type your announcement here..."></textarea>
+        <button class="btn btn-p" style="margin-top:12px;width:100%" onclick="sendBroadcast()">
+          <span class="spin" id="bcSp"></span>Send to All Users
+        </button>
+        <div id="bcMsg" style="margin-top:10px;font-size:13px;display:none"></div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS ── -->
+    <div id="sec-settings" style="display:none">
+      <div class="sec-label">Settings</div>
+      <div class="sec-title">Platform Configuration</div>
+      <div class="g2">
+        <div class="card">
+          <h3 style="margin-bottom:14px;font-weight:700">🔒 Change Password</h3>
+          <label>Current Password</label>
+          <input type="password" id="oldPw" placeholder="Current password">
+          <label>New Password</label>
+          <input type="password" id="newPw" placeholder="New password (min 8 chars)">
+          <label>Confirm New Password</label>
+          <input type="password" id="confPw" placeholder="Confirm new password">
+          <button class="btn btn-p" style="margin-top:12px;width:100%" onclick="changePw()">
+            <span class="spin" id="pwSp"></span>Update Password
+          </button>
+          <div id="pwMsg" style="margin-top:10px;font-size:13px;display:none"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px;font-weight:700">📋 System Info</h3>
+          <div style="font-size:13px;color:var(--muted);line-height:2">
+            <div>Backend: <strong style="color:var(--text)">Flask (Python)</strong></div>
+            <div>ML Models: <strong style="color:var(--text)">IsolationForest + LogReg</strong></div>
+            <div>Auth: <strong style="color:var(--text)">JWT (12hr expiry)</strong></div>
+            <div>Storage: <strong style="color:var(--text)">SQLite</strong></div>
+            <div>Hashing: <strong style="color:var(--text)">SHA-256 / IPFS-style</strong></div>
+            <div>Modules: <strong style="color:var(--text)">5 Detection Modules</strong></div>
+            <div>Blockchain: <strong style="color:var(--text)">Ganache Integration</strong></div>
+            <br>
+            <div style="color:var(--ok);font-weight:700">System Operational</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ML MANAGEMENT ── -->
+    <div id="sec-ml" style="display:none">
+      <div class="sec-label">Machine Learning</div>
+      <div class="sec-title">Model Management</div>
+      <div class="g2" style="margin-bottom:20px">
+        <div class="card">
+          <h3 style="margin-bottom:14px;font-weight:700">🤖 Transaction Model</h3>
+          <div id="txModelInfo"><div style="color:var(--muted);font-size:13px">Loading...</div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px;font-weight:700">📧 Spam Model</h3>
+          <div id="spamModelInfo"><div style="color:var(--muted);font-size:13px">Loading...</div></div>
+        </div>
+      </div>
+      <div class="g2" style="margin-bottom:20px">
+        <div class="card">
+          <h3 style="margin-bottom:14px;font-weight:700">📊 Feedback Statistics</h3>
+          <div id="feedbackStats"><div style="color:var(--muted);font-size:13px">Loading...</div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px;font-weight:700">🔄 Retrain Models</h3>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Retrain ML models using user feedback. Need at least 10 feedback samples per model.</p>
+          <button class="btn btn-p btn-sm" onclick="retrainModel('transaction')" style="margin-right:8px"><span class="spin" id="retrainTxSp"></span> Retrain Transaction</button>
+          <button class="btn btn-p btn-sm" onclick="retrainModel('spam')" style="margin-right:8px"><span class="spin" id="retrainSpamSp"></span> Retrain Spam</button>
+          <button class="btn btn-p btn-sm" onclick="retrainModel('both')"><span class="spin" id="retrainBothSp"></span> Retrain Both</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">📁 Upload Training Data</h3>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Upload CSV files to train models on real data.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1">
+            <label>Transaction CSV</label>
+            <input type="file" id="txCsvFile" accept=".csv">
+            <small style="font-size:10px;color:var(--muted2)">Columns: amount, hour, frequency, location_risk, is_fraud (optional)</small>
+            <button class="btn btn-g btn-sm" style="margin-top:8px" onclick="uploadTrainingData('transaction')">Upload & Train</button>
+          </div>
+          <div style="flex:1">
+            <label>Spam CSV</label>
+            <input type="file" id="spamCsvFile" accept=".csv">
+            <small style="font-size:10px;color:var(--muted2)">Columns: text, is_spam</small>
+            <button class="btn btn-g btn-sm" style="margin-top:8px" onclick="uploadTrainingData('spam')">Upload & Train</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3 style="margin-bottom:14px;font-weight:700">📊 Training Data Management</h3>
+        <div class="g2" style="margin-bottom:16px">
+          <div>
+            <label>Export Training Data</label>
+            <div style="display:flex;gap:8px;margin-top:6px">
+              <button class="btn btn-g btn-sm" onclick="exportTrainingData('transaction')">📤 Export Transactions</button>
+              <button class="btn btn-g btn-sm" onclick="exportTrainingData('spam')">📤 Export Spam</button>
+              <button class="btn btn-g btn-sm" onclick="exportTrainingData('feedback')">📤 Export Feedback</button>
+            </div>
+          </div>
+          <div>
+            <label>Model Evaluation</label>
+            <div style="display:flex;gap:8px;margin-top:6px">
+              <button class="btn btn-g btn-sm" onclick="evaluateModel('transaction')">🔍 Test Transaction Model</button>
+              <button class="btn btn-g btn-sm" onclick="evaluateModel('spam')">🔍 Test Spam Model</button>
+            </div>
+          </div>
+        </div>
+        <div id="evaluationResults" style="display:none;margin-top:16px;padding:12px;background:var(--bg3);border-radius:8px"><div id="evaluationContent"></div></div>
+        <div style="margin-top:16px">
+          <label>Auto-Retrain Settings</label>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:6px;flex-wrap:wrap">
+            <span style="font-size:13px">Auto-retrain when:</span>
+            <input type="number" id="autoRetrainThreshold" value="10" style="width:70px;margin:0">
+            <span style="font-size:13px">feedback samples available</span>
+            <button class="btn btn-p btn-sm" onclick="startAutoRetrain()">▶️ Start Auto-Retrain</button>
+            <button class="btn btn-g btn-sm" onclick="stopAutoRetrain()">⏹️ Stop</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── WEBHOOKS ── -->
+    <div id="sec-webhooks" style="display:none">
+      <div class="sec-label">Integrations</div>
+      <div class="sec-title">Webhook Management</div>
+      <div class="card" style="margin-bottom:20px">
+        <h3 style="margin-bottom:14px">🔗 Register Webhook</h3>
+        <label>Endpoint URL</label>
+        <input type="url" id="webhookUrl" placeholder="https://your-server.com/webhook">
+        <label>Events (comma-separated)</label>
+        <input type="text" id="webhookEvents" value="fraud_detected">
+        <small style="font-size:11px;color:var(--muted2)">Events: fraud_detected, detection_created, user_logged_in</small>
+        <button class="btn btn-p" style="margin-top:12px" onclick="registerWebhook()">Register Webhook</button>
+      </div>
+      <div class="card"><h3 style="margin-bottom:14px">📋 Active Webhooks</h3><div id="webhooksList">Loading...</div></div>
+    </div>
+
+    <!-- ── REPORTS ── -->
+    <div id="sec-reports" style="display:none">
+      <div class="sec-label">Reports</div>
+      <div class="sec-title">Export & Schedule</div>
+      <div class="g2">
+        <div class="card">
+          <h3 style="margin-bottom:14px">📊 Export Data</h3>
+          <button class="btn btn-g" onclick="exportData('csv')" style="margin-right:8px">CSV</button>
+          <button class="btn btn-g" onclick="exportData('excel')">Excel</button>
+          <button class="btn btn-g" onclick="exportData('json')" style="margin-left:8px">JSON</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px">⏰ Schedule Report</h3>
+          <select id="reportFrequency" style="margin-bottom:8px">
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+          </select>
+          <input type="email" id="reportEmail" placeholder="Email address">
+          <button class="btn btn-p" style="margin-top:8px" onclick="scheduleReport()">Schedule Report</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /admin-main -->
+</div><!-- /admin-layout -->
+
+<!-- CHAT FAB -->
+<button class="fab" onclick="toggleChat()">🤖</button>
+<div class="chat-win" id="chatWin">
+  <div class="chat-hd"><span>👑 Admin AI</span><button class="chat-x" onclick="toggleChat()">×</button></div>
+  <div class="chat-msgs" id="chatMsgs"><div class="cm bot">Admin panel ready! Ask about users, activity or roles. 👋</div></div>
+  <div class="chat-bar">
+    <input class="chat-in" id="chatIn" placeholder="Ask..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+if(!Auth.isLoggedIn()) location.href='/auth';
+const me = Auth.getUser();
+if(me.role !== 'admin'){ alert('Admin access required!'); location.href='/dashboard'; }
+
+let allDets=[], adminChart=null, activityTimer=null;
+
+function showSec(name, el){
+  document.querySelectorAll('[id^="sec-"]').forEach(s=>s.style.display='none');
+  document.getElementById('sec-'+name).style.display='block';
+  document.querySelectorAll('.sidebar-link').forEach(a=>a.classList.remove('active'));
+  if(el) el.classList.add('active');
+  if(name==='activity') startActivity();
+  else stopActivity();
+  if(name==='ml') loadMLInfo();
+  if(name==='webhooks') loadWebhooks();
+}
+
+let notifOpen=false;
+function toggleNotif(){
+  notifOpen=!notifOpen;
+  document.getElementById('notifPanel').style.display=notifOpen?'block':'none';
+  if(notifOpen) loadNotifs();
+}
+async function loadNotifs(){
+  const d=await Auth.request('/api/notifications');
+  if(!d.ok) return;
+  const dot=document.getElementById('notifDot');
+  dot.style.display=d.unread>0?'block':'none';
+  const list=document.getElementById('notifList');
+  list.innerHTML='';
+  if(!d.notifications.length){
+    list.innerHTML='<div style="color:var(--muted);font-size:13px;padding:12px;text-align:center">No notifications</div>';
+    return;
+  }
+  d.notifications.forEach(n=>{
+    const col=n.type==='fraud'?'#ff4d4d':n.type==='info'?'#3b8bff':'#10d97e';
+    const bg=n.is_read?'':'rgba(59,139,255,.05)';
+    list.innerHTML+=`<div style="padding:10px 12px;border-radius:8px;margin-bottom:6px;background:${bg};border-left:3px solid ${col}">
+      <div style="font-size:12px;font-weight:600;color:${col}">${n.title}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">${n.body}</div>
+      <div style="font-size:10px;color:var(--muted2);margin-top:3px">${(n.created_at||'').slice(0,16)}</div>
+    </div>`;
+  });
+}
+async function markAllRead(){
+  await Auth.request('/api/notifications/read_all',{method:'POST'});
+  document.getElementById('notifDot').style.display='none';
+  loadNotifs();
+}
+
+async function loadAll(){
+  const s=await Auth.request('/api/dashboard/summary');
+  if(s.ok){
+    document.getElementById('aDet').textContent=s.stats.total;
+    document.getElementById('aFraud').textContent=s.stats.fraud;
+    document.getElementById('aSafe').textContent=s.stats.safe;
+    if(adminChart) adminChart.destroy();
+    adminChart=new Chart(document.getElementById('adminChart'),{
+      type:'bar',
+      data:{labels:['Safe','Suspicious','Fraud'],datasets:[{
+        data:[s.stats.safe,s.stats.suspicious,s.stats.fraud],
+        backgroundColor:['#10d97e','#f5a623','#ff4d4d'],borderRadius:6,borderWidth:0
+      }]},
+      options:{plugins:{legend:{display:false}},scales:{
+        y:{ticks:{color:'var(--muted)'},grid:{color:'rgba(59,139,255,.06)'}},
+        x:{ticks:{color:'var(--muted)'},grid:{display:false}}
+      }}
+    });
+    const mods={};
+    s.items.forEach(i=>{mods[i.module]=(mods[i.module]||0)+1;});
+    const ms=document.getElementById('moduleStats'); ms.innerHTML='';
+    const total=s.items.length||1;
+    const icons={transaction:'💳',spam:'📧',image:'🖼️',document:'📄',video:'🎬'};
+    Object.entries(mods).sort((a,b)=>b[1]-a[1]).forEach(([m,c])=>{
+      const pct=Math.round(c/total*100)||0;
+      ms.innerHTML+=`<div style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+          <span>${icons[m]||'🔍'} ${m}</span>
+          <span style="color:var(--blue);font-weight:700">${c}</span>
+        </div>
+        <div class="bar-t"><div class="bar-f" style="width:${pct}%;background:var(--blue)"></div></div>
+      </div>`;
+    });
+    allDets=s.items;
+    renderDet(allDets);
+  }
+  const u=await Auth.request('/api/admin/users');
+  if(u.ok){
+    document.getElementById('aUsers').textContent=u.users.length;
+    const online=u.users.filter(x=>x.is_online);
+    document.getElementById('onlineCount').textContent=`● ${online.length} online now`;
+    renderUsers(u.users);
+    renderOnlineUsers(u.users);
+  }
+  const n=await Auth.request('/api/notifications');
+  if(n.ok) document.getElementById('notifDot').style.display=n.unread>0?'block':'none';
+}
+
+function renderUsers(users){
+  const tb=document.getElementById('usersTbl'); tb.innerHTML='';
+  if(!users.length){
+    tb.innerHTML='<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:20px">No users</td></tr>';
+    return;
+  }
+  users.forEach(u=>{
+    const rc={admin:'b-admin',bank:'b-bank',analyst:'b-analyst',viewer:'b-viewer'}[u.role]||'b-analyst';
+    const online=u.is_online?'<span style="color:#10d97e;font-size:12px">● Online</span>':'<span style="color:var(--muted);font-size:12px">○ Offline</span>';
+    tb.innerHTML+=`<tr>
+      <td style="color:var(--muted);font-size:12px">#${u.id}</td>
+      <td style="font-weight:600">${u.first_name} ${u.last_name}</td>
+      <td style="color:var(--muted);font-size:12px">${u.email}</td>
+      <td><select onchange="changeRole(${u.id},this.value)" style="width:auto;margin:0;padding:4px 8px;font-size:12px;border-radius:6px">
+          ${['analyst','bank','admin','viewer'].map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${r.charAt(0).toUpperCase()+r.slice(1)}</option>`).join('')}
+        </select></td>
+      <td>${online}</td>
+      <td style="color:var(--muted);font-size:11px">${(u.last_active||u.created_at||'').slice(0,16).replace('T',' ')}</td>
+      <td><button class="btn btn-d btn-sm" onclick="deleteUser(${u.id},'${u.email}')">Delete</button></td>
+    </tr>`;
+  });
+}
+
+function renderOnlineUsers(users){
+  const el=document.getElementById('onlineUsers'); el.innerHTML='';
+  const online=users.filter(u=>u.is_online);
+  if(!online.length){
+    el.innerHTML='<span style="color:var(--muted);font-size:13px">No users online currently</span>';
+    return;
+  }
+  online.forEach(u=>{
+    const rc={admin:'b-admin',bank:'b-bank',analyst:'b-analyst',viewer:'b-viewer'}[u.role]||'b-analyst';
+    el.innerHTML+=`<div style="display:flex;align-items:center;gap:8px;background:var(--bg3);
+      border:1px solid var(--bd);border-radius:9px;padding:8px 12px">
+      <span style="width:8px;height:8px;border-radius:50%;background:#10d97e;display:inline-block"></span>
+      <div><div style="font-size:13px;font-weight:600">${u.first_name} ${u.last_name}</div>
+      <span class="badge ${rc}" style="font-size:10px">${u.role}</span></div>
+    </div>`;
+  });
+}
+
+function renderDet(dets){
+  const tb=document.getElementById('detTbl'); tb.innerHTML='';
+  const icons={transaction:'💳',spam:'📧',image:'🖼️',document:'📄',video:'🎬'};
+  if(!dets.length){
+    tb.innerHTML='<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No detections</td></tr>';
+    return;
+  }
+  dets.slice(0,100).forEach((d,i)=>{
+    tb.innerHTML+=`<tr>
+      <td style="color:var(--muted);font-size:11px">${i+1}</td>
+      <td>${icons[d.module]||'🔍'} ${d.module}</td>
+      <td><span class="badge ${verdictClass(d.verdict)}">${d.verdict}</span></td>
+      <td style="font-weight:700;color:${verdictColor(d.verdict)}">${d.score}</td>
+      <td style="color:var(--muted);font-size:12px">${d.user_name||d.user_email||'—'}</td>
+      <td style="color:var(--muted);font-size:11px">${(d.created_at||'').slice(0,16).replace('T',' ')}</td>
+    </tr>`;
+  });
+}
+
+function filterDet(){
+  const search=document.getElementById('detSearch').value.toLowerCase();
+  const mod=document.getElementById('detModule').value;
+  const verd=document.getElementById('detVerdict').value;
+  let f=allDets;
+  if(search) f=f.filter(d=>(d.module+' '+d.verdict+' '+(d.user_name||'')+(d.user_email||'')).toLowerCase().includes(search));
+  if(mod!=='all') f=f.filter(d=>d.module===mod);
+  if(verd!=='all') f=f.filter(d=>d.verdict===verd);
+  renderDet(f);
+}
+
+function startActivity(){ loadActivity(); activityTimer=setInterval(loadActivity,5000); }
+function stopActivity(){ if(activityTimer){ clearInterval(activityTimer); activityTimer=null; } }
+async function loadActivity(){
+  const d=await Auth.request('/api/admin/activity');
+  if(!d.ok) return;
+  const tb=document.getElementById('activityTbl'); tb.innerHTML='';
+  const roleColors={admin:'#9f6aff',bank:'#00d4c8',analyst:'#3b8bff',viewer:'#536b8a'};
+  if(!d.activity.length){ tb.innerHTML='<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">No activity yet</td></tr>'; return; }
+  d.activity.forEach(a=>{
+    const col=roleColors[a.role]||'#536b8a';
+    const actionColor=a.action.toLowerCase().includes('fraud')||a.action.toLowerCase().includes('deleted')?'#ff4d4d':a.action.toLowerCase().includes('login')?'#10d97e':'var(--text)';
+    tb.innerHTML+=`<tr>
+      <td style="font-weight:600;font-size:13px">${a.user_name||a.user_email||'—'}</td>
+      <td><span class="badge" style="background:${col}22;color:${col}">${a.role||'—'}</span></td>
+      <td style="color:${actionColor};font-size:13px">${a.action}</td>
+      <td style="color:var(--muted);font-size:12px">${a.detail||'—'}</td>
+      <td style="color:var(--muted);font-size:11px">${(a.created_at||'').slice(0,16).replace('T',' ')}</td>
+    </tr>`;
+  });
+  const u=await Auth.request('/api/admin/users');
+  if(u.ok){ renderOnlineUsers(u.users); const online=u.users.filter(x=>x.is_online); document.getElementById('onlineCount').textContent=`● ${online.length} online now`; }
+}
+
+async function changeRole(uid, role){ const d=await Auth.request(`/api/admin/user/${uid}/role`,{method:'POST',body:JSON.stringify({role})}); if(d.ok){ loadAll(); } else alert('Error: '+d.error); }
+async function deleteUser(id, email){ if(!confirm(`Delete user ${email}? This cannot be undone.`)) return; const d=await Auth.request(`/api/admin/user/${id}`,{method:'DELETE'}); if(d.ok){ loadAll(); } else alert('Error: '+d.error); }
+async function sendBroadcast(){ const msg=document.getElementById('broadcastMsg').value.trim(); if(!msg){ alert('Enter a message!'); return; } spin('bcSp',true); const d=await Auth.request('/api/admin/notify_all',{method:'POST',body:JSON.stringify({message:msg})}); spin('bcSp',false); const el=document.getElementById('bcMsg'); el.style.display='block'; if(d.ok){ el.style.color='#10d97e'; el.textContent=`Sent to ${d.sent} users!`; document.getElementById('broadcastMsg').value=''; } else { el.style.color='#ff4d4d'; el.textContent='Error: '+d.error; } setTimeout(()=>el.style.display='none',3000); }
+async function changePw(){ const old=document.getElementById('oldPw').value; const nw=document.getElementById('newPw').value; const cf=document.getElementById('confPw').value; const el=document.getElementById('pwMsg'); if(nw!==cf){ el.style.display='block'; el.style.color='#ff4d4d'; el.textContent='Passwords do not match!'; return; } spin('pwSp',true); const d=await Auth.request('/api/auth/change_password',{method:'POST',body:JSON.stringify({oldPassword:old,newPassword:nw})}); spin('pwSp',false); el.style.display='block'; if(d.ok){ el.style.color='#10d97e'; el.textContent='Password changed!'; } else { el.style.color='#ff4d4d'; el.textContent=d.error; } setTimeout(()=>el.style.display='none',3000); }
+
+async function exportReport(format) {
+  try {
+    const token = Auth.getToken();
+    let url = '';
+    if (format === 'report') {
+      url = '/api/export/report';
+    } else if (format === 'csv') {
+      url = '/api/export/csv';
+    } else if (format === 'json') {
+      url = '/api/export/json';
+    } else if (format === 'excel') {
+      url = '/api/export/excel';
+    }
+    
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+    
+    if (response.ok) {
+      const contentDisposition = response.headers.get('Content-Disposition');
+      let filename = `fraudshield_export.${format === 'report' ? 'pdf' : format}`;
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (match && match[1]) {
+          filename = match[1].replace(/['"]/g, '');
+        }
+      }
+      
+      const blob = await response.blob();
+      const urlBlob = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = urlBlob;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(urlBlob);
+      
+      alert(`✅ Export successful: ${filename}`);
+    } else {
+      const error = await response.json();
+      alert('Export failed: ' + (error.error || 'Unknown error'));
+    }
+  } catch (error) {
+    console.error('Export error:', error);
+    alert('Export failed: ' + error.message);
+  }
+}
+
+async function exportData(format) {
+  await exportReport(format);
+}
+
+async function exportTrainingData(type) {
+  try {
+    const token = Auth.getToken();
+    const response = await fetch(`/api/admin/export_data?type=${type}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+    
+    if (response.ok) {
+      const contentDisposition = response.headers.get('Content-Disposition');
+      let filename = `${type}_export.csv`;
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (match && match[1]) {
+          filename = match[1].replace(/['"]/g, '');
+        }
+      }
+      
+      const blob = await response.blob();
+      const urlBlob = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = urlBlob;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(urlBlob);
+      
+      alert(`✅ Export successful: ${filename}`);
+    } else {
+      const error = await response.json();
+      alert('Export failed: ' + (error.error || 'Unknown error'));
+    }
+  } catch (error) {
+    alert('Export failed: ' + error.message);
+  }
+}
+
+async function doLogout(){ await Auth.request('/api/auth/logout',{method:'POST'}); Auth.logout(); }
+
+async function loadMLInfo() {
+  const d = await Auth.request('/api/ml/info');
+  if (!d.ok) return;
+  document.getElementById('txModelInfo').innerHTML = `<div style="font-size:13px;line-height:1.8"><div><strong>Type:</strong> ${d.transaction_model.type}</div><div><strong>Samples:</strong> ${(d.transaction_model.samples || 0).toLocaleString()}</div><div><strong>Trained:</strong> ${d.transaction_model.trained_at ? d.transaction_model.trained_at.slice(0,16).replace('T',' ') : 'N/A'}</div><div><strong>Source:</strong> ${d.transaction_model.is_default ? '🔧 Default' : '📊 Custom'}</div></div>`;
+  document.getElementById('spamModelInfo').innerHTML = `<div style="font-size:13px;line-height:1.8"><div><strong>Type:</strong> ${d.spam_model.type}</div><div><strong>Samples:</strong> ${d.spam_model.samples || 0}</div><div><strong>Accuracy:</strong> ${((d.spam_model.accuracy || 0) * 100).toFixed(1)}%</div><div><strong>Trained:</strong> ${d.spam_model.trained_at ? d.spam_model.trained_at.slice(0,16).replace('T',' ') : 'N/A'}</div><div><strong>Source:</strong> ${d.spam_model.is_default ? '🔧 Default' : '📊 Custom'}</div></div>`;
+  document.getElementById('feedbackStats').innerHTML = `<div style="font-size:13px;line-height:1.8"><div><strong>Total Feedback:</strong> ${d.feedback_stats.total || 0}</div><div><strong>False Positives:</strong> <span style="color:var(--warn)">${d.feedback_stats.false_positives || 0}</span></div><div><strong>False Negatives:</strong> <span style="color:var(--danger)">${d.feedback_stats.false_negatives || 0}</span></div><div><strong>Pending:</strong> ${d.feedback_stats.pending || 0}</div></div>`;
+}
+async function retrainModel(modelType) { const spinnerId = modelType === 'transaction' ? 'retrainTxSp' : modelType === 'spam' ? 'retrainSpamSp' : 'retrainBothSp'; spin(spinnerId, true); const d = await Auth.request('/api/admin/retrain', { method: 'POST', body: JSON.stringify({ model_type: modelType }) }); spin(spinnerId, false); if(d.ok){ const results = d.results; let msg = ''; if(results.transaction) msg += `Transaction: ${results.transaction.message}\n`; if(results.spam) msg += `Spam: ${results.spam.message}\n`; alert(msg || 'Retraining completed!'); loadMLInfo(); loadAll(); } else { alert('Retraining failed: ' + (d.error || 'Need 10+ feedback samples')); } }
+async function uploadTrainingData(modelType) { const fileInputId = modelType === 'transaction' ? 'txCsvFile' : 'spamCsvFile'; const file = document.getElementById(fileInputId).files[0]; if(!file){ alert('Please select a CSV file first'); return; } const formData = new FormData(); formData.append('file', file); formData.append('model_type', modelType); spin('retrainBothSp', true); const token = Auth.getToken(); const res = await fetch('/api/admin/upload_training_data', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData }); const d = await res.json(); spin('retrainBothSp', false); if(d.ok){ alert(d.message); loadMLInfo(); } else { alert('Upload failed: ' + (d.error || 'Check CSV format')); } }
+async function evaluateModel(modelType) { const response = await Auth.request(`/api/admin/evaluate_model?model=${modelType}`); if(response.ok){ const results = response.results; const content = document.getElementById('evaluationContent'); const evalDiv = document.getElementById('evaluationResults'); content.innerHTML = `<strong>📊 ${modelType === 'transaction' ? 'Transaction' : 'Spam'} Model Performance</strong><br><br>✅ Accuracy: ${(results.accuracy * 100).toFixed(1)}%<br>✅ Precision: ${(results.precision * 100).toFixed(1)}%<br>✅ Recall: ${(results.recall * 100).toFixed(1)}%<br>✅ F1 Score: ${(results.f1 * 100).toFixed(1)}%`; evalDiv.style.display = 'block'; setTimeout(() => evalDiv.style.display = 'none', 10000); } else { alert('Evaluation failed: ' + (response.error || 'Need more test data')); } }
+async function startAutoRetrain() { const threshold = document.getElementById('autoRetrainThreshold').value; const response = await Auth.request('/api/admin/start_auto_retrain', { method: 'POST', body: JSON.stringify({ threshold: parseInt(threshold) }) }); if(response.ok){ alert(`✅ Auto-retrain started! Will check every hour for ${threshold}+ feedback samples.`); } else { alert('Failed to start: ' + (response.error || 'Unknown error')); } }
+async function stopAutoRetrain() { const response = await Auth.request('/api/admin/stop_auto_retrain', { method: 'POST' }); if(response.ok){ alert('✅ Auto-retrain scheduler stopped.'); } else { alert('Failed to stop: ' + (response.error || 'Unknown error')); } }
+async function registerWebhook() { const url = document.getElementById('webhookUrl').value; const events = document.getElementById('webhookEvents').value.split(',').map(e => e.trim()); const response = await Auth.request('/api/webhooks/register', { method: 'POST', body: JSON.stringify({ url, events }) }); if(response.ok){ alert('Webhook registered successfully!'); loadWebhooks(); } else { alert('Error: ' + response.error); } }
+async function loadWebhooks() { const response = await Auth.request('/api/webhooks'); if(response.ok && response.webhooks){ const container = document.getElementById('webhooksList'); if(response.webhooks.length === 0){ container.innerHTML = '<div style="color:var(--muted)">No webhooks registered</div>'; } else { container.innerHTML = response.webhooks.map(w => `<div style="padding:10px;border-bottom:1px solid var(--bd)"><strong>${w.url}</strong><div style="font-size:11px;color:var(--muted2)">Events: ${w.events}</div><div style="font-size:11px">Status: ${w.is_active ? '✅ Active' : '❌ Inactive'}</div></div>`).join(''); } } }
+async function scheduleReport() { const frequency = document.getElementById('reportFrequency').value; const email = document.getElementById('reportEmail').value; if(!email){ alert('Please enter an email address'); return; } const response = await Auth.request('/api/reports/schedule', { method: 'POST', body: JSON.stringify({ frequency, email, report_type: 'summary' }) }); if(response.ok){ alert(`✅ ${frequency} report scheduled for ${email}`); } else { alert('Error: ' + response.error); } }
+
+document.addEventListener('click',e=>{ if(notifOpen && !e.target.closest('#notifPanel') && !e.target.closest('[onclick="toggleNotif()"]')){ notifOpen=false; document.getElementById('notifPanel').style.display='none'; } });
+loadAll();
+setInterval(loadAll, 15000);
+</script>
+</body>
+</html>

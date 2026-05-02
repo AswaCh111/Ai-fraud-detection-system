@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard — FraudShield</title>
+<link rel="stylesheet" href="style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Fraud<span class="dot">Shield</span><span class="chip">Dashboard</span></div>
+  <div class="nav-links nav-desktop">
+    <a href="/">Home</a>
+    <span id="userBadge" class="badge" style="padding:5px 12px"></span>
+    <button class="t-btn" onclick="toggleTheme()">
+      <span id="themeIcon">🌙</span>
+      <div class="t-track" id="tTrack"><div class="t-thumb"></div></div>
+      <span id="themeLbl">Dark</span>
+    </button>
+    <a href="#" onclick="Auth.logout();return false" class="btn btn-g btn-sm">Logout</a>
+  </div>
+  <button class="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+</header>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="/">Home</a>
+  <a href="#" onclick="Auth.logout();return false">Logout</a>
+</div>
+
+<main class="container">
+
+  <!-- ROLE BANNER -->
+  <div class="role-banner analyst" id="roleBanner">🔍 Analyst Dashboard — Full Detection Access</div>
+
+  <!-- KPIs -->
+  <div class="g4" style="margin-bottom:18px">
+    <div class="card"><div class="kpi-lbl">Total Checks</div><div class="kpi-num" id="kTotal" style="color:var(--blue)">—</div><div class="kpi-sub">All modules</div></div>
+    <div class="card"><div class="kpi-lbl">Fraud</div><div class="kpi-num" id="kFraud" style="color:var(--danger)">—</div><div class="kpi-sub">Score ≥ 75</div></div>
+    <div class="card"><div class="kpi-lbl">Suspicious</div><div class="kpi-num" id="kSusp" style="color:var(--warn)">—</div><div class="kpi-sub">Score 45–74</div></div>
+    <div class="card"><div class="kpi-lbl">Safe</div><div class="kpi-num" id="kSafe" style="color:var(--ok)">—</div><div class="kpi-sub">Score &lt; 45</div></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="pill-nav">
+    <button class="pill active" onclick="showTab('transaction',this)">💳 Transaction</button>
+    <button class="pill" onclick="showTab('spam',this)">📧 Spam</button>
+    <button class="pill" onclick="showTab('image',this)">🖼️ Image</button>
+    <button class="pill" onclick="showTab('document',this)">📄 Document</button>
+    <button class="pill" onclick="showTab('video',this)">🎬 Video</button>
+  </div>
+
+  <!-- TAB: TRANSACTION -->
+  <div class="tab-panel" id="tab-transaction">
+    <div class="g2">
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">💳 Transaction Fraud Analyzer</h3>
+        <label>Amount (PKR)</label>
+        <input type="number" id="txAmt" value="25000">
+        <label>Hour of Day (0–23)</label>
+        <input type="number" id="txHour" value="14" min="0" max="23">
+        <label>Transactions per Hour</label>
+        <input type="number" id="txFreq" value="2">
+        <label>Location Risk Score (0.0 – 1.0)</label>
+        <input type="number" id="txLoc" value="0.2" step="0.1" min="0" max="1">
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn btn-p" style="flex:1" onclick="analyzeTx()"><span class="spin" id="txSp"></span>Analyze</button>
+          <button class="btn btn-g btn-sm" onclick="fillHighRisk()">⚠️ High Risk Demo</button>
+          <button class="btn btn-g btn-sm" onclick="fillSafe()">✅ Safe Demo</button>
+        </div>
+        <div class="result" id="txOut">Enter values and click Analyze to detect transaction fraud.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">📖 How Scoring Works</h3>
+        <div style="font-size:13px;color:var(--muted);line-height:1.7">
+          <p><strong style="color:var(--text)">IsolationForest ML Model</strong></p>
+          <p>Trained on 3,000 normal transactions. Anomalies get higher scores.</p>
+          <br>
+          <p><strong style="color:var(--text)">SHAP Feature Impact:</strong></p>
+          <div style="margin-top:8px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Amount</span><span style="color:var(--blue)">up to 28 pts</span></div>
+            <div class="bar-t"><div class="bar-f" style="width:70%;background:var(--blue)"></div></div>
+            <div style="display:flex;justify-content:space-between;margin:8px 0 6px"><span>Late Hour</span><span style="color:var(--warn)">up to 18 pts</span></div>
+            <div class="bar-t"><div class="bar-f" style="width:45%;background:var(--warn)"></div></div>
+            <div style="display:flex;justify-content:space-between;margin:8px 0 6px"><span>Location Risk</span><span style="color:var(--danger)">up to 26 pts</span></div>
+            <div class="bar-t"><div class="bar-f" style="width:65%;background:var(--danger)"></div></div>
+            <div style="display:flex;justify-content:space-between;margin:8px 0 6px"><span>Frequency</span><span style="color:var(--purple)">up to 22 pts</span></div>
+            <div class="bar-t"><div class="bar-f" style="width:55%;background:var(--purple)"></div></div>
+          </div>
+          <br>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+            <span class="badge b-safe">SAFE: 0–44</span>
+            <span class="badge b-susp">SUSPICIOUS: 45–74</span>
+            <span class="badge b-fraud">FRAUD: 75–100</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: SPAM -->
+  <div class="tab-panel" id="tab-spam" style="display:none">
+    <div class="g2">
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">📧 Spam & Phishing Detector</h3>
+        <label>Email / SMS Text</label>
+        <textarea id="spamTxt" rows="8" placeholder="Paste email or SMS text here...
+
+Examples to try:
+• Congratulations! You won Rs 50,000. Click here to claim. Share OTP now!
+• Meeting agenda for tomorrow's project review at 10am"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn btn-p" style="flex:1" onclick="analyzeSpam()"><span class="spin" id="spSp"></span>Analyze</button>
+          <button class="btn btn-g btn-sm" onclick="document.getElementById('spamTxt').value='Congratulations! You won Rs 50,000! Click here immediately to claim your prize. Share your OTP and bank details now to receive payment.'">🚨 Spam Demo</button>
+          <button class="btn btn-g btn-sm" onclick="document.getElementById('spamTxt').value='Hi team, please find attached the monthly sales report for review. Meeting scheduled for Friday at 2pm.'">✅ Safe Demo</button>
+        </div>
+        <div class="result" id="spOut">Paste email or SMS text and click Analyze.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">🔍 Spam Signals Detected</h3>
+        <div style="font-size:13px;color:var(--muted);line-height:1.7">
+          <p><strong style="color:var(--text)">NLP Model: TF-IDF + Logistic Regression</strong></p>
+          <p>Trained on 30 labeled examples (15 spam, 15 safe) using n-gram analysis (1–3 words).</p>
+          <br>
+          <p><strong style="color:var(--text)">High-risk keywords:</strong></p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+            <span style="background:rgba(255,77,77,.1);color:#ff4d4d;padding:3px 8px;border-radius:6px;font-size:11px">urgent</span>
+            <span style="background:rgba(255,77,77,.1);color:#ff4d4d;padding:3px 8px;border-radius:6px;font-size:11px">claim prize</span>
+            <span style="background:rgba(255,77,77,.1);color:#ff4d4d;padding:3px 8px;border-radius:6px;font-size:11px">otp share</span>
+            <span style="background:rgba(255,77,77,.1);color:#ff4d4d;padding:3px 8px;border-radius:6px;font-size:11px">verify account</span>
+            <span style="background:rgba(255,77,77,.1);color:#ff4d4d;padding:3px 8px;border-radius:6px;font-size:11px">winner</span>
+            <span style="background:rgba(255,77,77,.1);color:#ff4d4d;padding:3px 8px;border-radius:6px;font-size:11px">click here</span>
+            <span style="background:rgba(255,77,77,.1);color:#ff4d4d;padding:3px 8px;border-radius:6px;font-size:11px">free bitcoin</span>
+            <span style="background:rgba(255,77,77,.1);color:#ff4d4d;padding:3px 8px;border-radius:6px;font-size:11px">suspended</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: IMAGE -->
+  <div class="tab-panel" id="tab-image" style="display:none">
+    <div class="g2">
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">🖼️ Image Fraud Analyzer</h3>
+        <label>Upload Image File</label>
+        <input type="file" id="imgFile" accept="image/*">
+        <div id="imgPreview" style="display:none;margin-top:10px;border-radius:9px;overflow:hidden;max-height:150px">
+          <img id="imgThumb" style="width:100%;height:150px;object-fit:cover">
+        </div>
+        <button class="btn btn-p" style="width:100%;margin-top:12px" onclick="analyzeFile('/api/analyze/image','imgFile','imgOut','imgSp')">
+          <span class="spin" id="imgSp"></span>Analyze Image
+        </button>
+        <div class="result" id="imgOut">Upload an image to check for manipulation or tampering.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">🔬 Detection Method</h3>
+        <div style="font-size:13px;color:var(--muted);line-height:1.7">
+          <p><strong style="color:var(--text)">Pixel Variance Analysis</strong></p>
+          <p>High variance in pixel values may indicate manipulation, compression artifacts or deepfakes.</p>
+          <br>
+          <p><strong style="color:var(--text)">OpenCV Edge Detection</strong></p>
+          <p>Canny edge detection finds sharp artificial boundaries that indicate splicing or overlay.</p>
+          <br>
+          <p><strong style="color:var(--text)">Combined Score:</strong><br>
+          60% pixel variance + 40% edge density = final fraud score</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: DOCUMENT -->
+  <div class="tab-panel" id="tab-document" style="display:none">
+    <div class="g2">
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">📄 Document Verification</h3>
+        <label>Upload Document (PDF, DOC, TXT)</label>
+        <input type="file" id="docFile" accept=".pdf,.doc,.docx,.txt">
+        <button class="btn btn-p" style="width:100%;margin-top:12px" onclick="analyzeFile('/api/analyze/document','docFile','docOut','docSp')">
+          <span class="spin" id="docSp"></span>Verify Document
+        </button>
+        <div class="result" id="docOut">Upload a document (PDF recommended) to check for forgery.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">📋 What We Check</h3>
+        <div style="font-size:13px;color:var(--muted);line-height:1.8">
+          <div>✅ PDF metadata (Producer, Creator fields)</div>
+          <div>✅ File structure integrity</div>
+          <div>✅ Suspicious byte patterns</div>
+          <div>✅ Missing or forged metadata</div>
+          <div>✅ File size anomalies</div>
+          <br>
+          <p><strong style="color:var(--text)">Clean PDFs</strong> with proper metadata (Producer/Creator) get lower base scores. Documents without metadata or with anomalous structure score higher.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: VIDEO -->
+  <div class="tab-panel" id="tab-video" style="display:none">
+    <div class="g2">
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">🎬 Video Fraud Analyzer</h3>
+        <label>Upload Video File</label>
+        <input type="file" id="vidFile" accept="video/*">
+        <button class="btn btn-p" style="width:100%;margin-top:12px" onclick="analyzeFile('/api/analyze/video','vidFile','vidOut','vidSp')">
+          <span class="spin" id="vidSp"></span>Analyze Video
+        </button>
+        <div class="result" id="vidOut">Upload a video file to check for deepfake indicators.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px;font-weight:700">🎭 Deepfake Detection</h3>
+        <div style="font-size:13px;color:var(--muted);line-height:1.7">
+          <p><strong style="color:var(--text)">Byte Entropy Analysis</strong></p>
+          <p>Analyzes the first 8KB of video bytes. Genuine videos have high entropy (diverse byte patterns). Deepfakes often have lower entropy due to AI compression artifacts.</p>
+          <br>
+          <p><strong style="color:var(--text)">Deepfake Indicator:</strong><br>
+          0.0 = Likely genuine<br>
+          0.5–0.7 = Suspicious<br>
+          0.8–1.0 = Likely synthetic</p>
+          <br>
+          <p style="color:var(--muted2);font-size:11px">⚠️ Results are stored with IPFS hash and blockchain evidence for legal documentation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHART + LOG -->
+  <div class="g2 section">
+    <div class="card">
+      <h3 style="margin-bottom:14px;font-weight:700">📊 Fraud Distribution</h3>
+      <canvas id="fraudChart" height="220"></canvas>
+    </div>
+    <div>
+      <div class="sec-label">Evidence Chain</div>
+      <div class="sec-title" style="margin-bottom:14px">Recent Detections</div>
+      <div id="logList"><div style="color:var(--muted);font-size:13px;padding:14px;text-align:center">Loading evidence...</div></div>
+
+    <!-- Add this at the end of dashboard.html before the chat FAB -->
+<div id="feedbackModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center">
+  <div class="card" style="max-width:400px;margin:auto">
+    <h3 style="margin-bottom:14px">Submit Feedback</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px">
+      Help us improve the AI model by correcting this detection.
+    </p>
+    <div id="feedbackInfo" style="margin-bottom:12px;padding:10px;background:var(--bg3);border-radius:8px;font-size:12px"></div>
+    <label>Your Correction</label>
+    <select id="feedbackCorrection" style="margin-bottom:12px">
+      <option value="SAFE">✅ SAFE (Not fraud)</option>
+      <option value="SUSPICIOUS">⚠️ SUSPICIOUS</option>
+      <option value="FRAUD">🚨 FRAUD</option>
+    </select>
+    <label>Reason (optional)</label>
+    <textarea id="feedbackReason" rows="2" placeholder="Why do you disagree with the AI verdict?"></textarea>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn btn-p" onclick="submitFeedback()">Submit Feedback</button>
+      <button class="btn btn-g" onclick="closeFeedbackModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentFeedback = null;
+
+function showFeedbackModal(detectionId, verdict, module, payload) {
+  currentFeedback = { detectionId, verdict, module, payload };
+  document.getElementById('feedbackInfo').innerHTML = `
+    <strong>Detection #${detectionId}</strong><br>
+    Module: ${module}<br>
+    AI Verdict: <span class="badge ${verdictClass(verdict)}">${verdict}</span>
+  `;
+  document.getElementById('feedbackModal').style.display = 'flex';
+}
+
+function closeFeedbackModal() {
+  document.getElementById('feedbackModal').style.display = 'none';
+  currentFeedback = null;
+}
+
+async function submitFeedback() {
+  if (!currentFeedback) return;
+  
+  const correction = document.getElementById('feedbackCorrection').value;
+  const reason = document.getElementById('feedbackReason').value;
+  
+  const d = await Auth.request('/api/feedback', {
+    method: 'POST',
+    body: JSON.stringify({
+      detection_id: currentFeedback.detectionId,
+      original_verdict: currentFeedback.verdict,
+      user_correction: correction,
+      module: currentFeedback.module,
+      payload: currentFeedback.payload,
+      reason: reason
+    })
+  });
+  
+  if (d.ok) {
+    alert('Thank you for your feedback! It will help improve our AI models.');
+    closeFeedbackModal();
+  } else {
+    alert('Error: ' + (d.error || 'Failed to submit feedback'));
+  }
+}
+</script>  
+    </div>
+  </div>
+
+</main>
+
+<!-- CHAT FAB -->
+<button class="fab" onclick="toggleChat()">🤖</button>
+<div class="chat-win" id="chatWin">
+  <div class="chat-hd"><span>🛡️ FraudShield AI</span><button class="chat-x" onclick="toggleChat()">×</button></div>
+  <div class="chat-msgs" id="chatMsgs"><div class="cm bot">Hi! Ask me about any detection module or scoring. 👋</div></div>
+  <div class="chat-bar">
+    <input class="chat-in" id="chatIn" placeholder="Ask anything..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+if(!Auth.isLoggedIn()) location.href='/auth';
+
+const user = Auth.getUser();
+const ub = document.getElementById('userBadge');
+if(ub){
+  const cls = {admin:'b-admin',bank:'b-bank',analyst:'b-analyst',viewer:'b-viewer'}[user.role]||'b-analyst';
+  ub.className='badge '+cls;
+  ub.textContent = ({admin:'👑 Admin',bank:'🏦 Bank',analyst:'🔍 Analyst',viewer:'👁️ Viewer'}[user.role]||'Analyst');
+}
+
+const rb = document.getElementById('roleBanner');
+if(rb && user.role){
+  rb.className = 'role-banner '+(user.role==='bank'?'bank':user.role==='admin'?'admin':'analyst');
+  rb.textContent = {
+    admin:'👑 Admin Panel — Full Platform Access',
+    bank:'🏦 Bank Officer — Transaction & Document Focus',
+    analyst:'🔍 Analyst Dashboard — Full Detection Access',
+    viewer:'👁️ Viewer Mode — Read Only'
+  }[user.role] || '🔍 Analyst Dashboard';
+}
+
+let chartInst=null;
+
+function showTab(name, btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.style.display='none');
+  document.querySelectorAll('.pill').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).style.display='block';
+  btn.classList.add('active');
+}
+
+async function loadSummary(){
+  const d=await Auth.request('/api/dashboard/summary');
+  if(!d.ok) return;
+  const s=d.stats;
+  document.getElementById('kTotal').textContent=s.total;
+  document.getElementById('kFraud').textContent=s.fraud;
+  document.getElementById('kSusp').textContent=s.suspicious;
+  document.getElementById('kSafe').textContent=s.safe;
+  if(chartInst) chartInst.destroy();
+  chartInst=new Chart(document.getElementById('fraudChart'),{
+    type:'doughnut',
+    data:{labels:['Safe','Suspicious','Fraud'],datasets:[{
+      data:[s.safe,s.suspicious,s.fraud],
+      backgroundColor:['#10d97e','#f5a623','#ff4d4d'],borderWidth:0,hoverOffset:6
+    }]},
+    options:{plugins:{legend:{labels:{color:'var(--text)',font:{family:'Outfit',size:13}}}},cutout:'60%'}
+  });
+  const log=document.getElementById('logList');
+  log.innerHTML='';
+  if(!d.items.length){
+    log.innerHTML='<div style="color:var(--muted);font-size:13px;padding:14px;text-align:center">No detections yet. Run a scan!</div>';
+    return;
+  }
+  d.items.slice(0,10).forEach(it=>{
+    const row=document.createElement('div');
+    row.className='log-row';
+    row.innerHTML=`
+      <span class="badge ${verdictClass(it.verdict)}">${it.verdict}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:13px">${it.module.toUpperCase()}<span style="color:var(--muted);font-weight:400"> · score ${it.score}/100</span></div>
+        <div class="log-meta">${it.ipfs_hash.slice(0,30)}... · ${(it.created_at||'').slice(0,16).replace('T',' ')}</div>
+      </div>`;
+    log.appendChild(row);
+  });
+}
+function formatDetectionItem(it) {
+  return `
+    <div class="log-row" data-id="${it.id}" data-verdict="${it.verdict}" data-module="${it.module}">
+      <span class="badge ${verdictClass(it.verdict)}">${it.verdict}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:13px">${it.module.toUpperCase()}<span style="color:var(--muted);font-weight:400"> · score ${it.score}/100</span></div>
+        <div class="log-meta">${it.ipfs_hash.slice(0,30)}... · ${(it.created_at||'').slice(0,16).replace('T',' ')}</div>
+      </div>
+      <button class="btn btn-g btn-sm" onclick="showFeedbackModal(${it.id}, '${it.verdict}', '${it.module}', ${JSON.stringify(it.payload || {}).replace(/"/g, '&quot;')})" style="font-size:10px;padding:4px 8px">
+        📝 Feedback
+      </button>
+    </div>
+  `;
+}
+
+async function analyzeTx(){
+  spin('txSp',true);
+  const d=await Auth.request('/api/analyze/transaction',{method:'POST',body:JSON.stringify({
+    amount:Number(document.getElementById('txAmt').value||0),
+    hour:Number(document.getElementById('txHour').value||12),
+    frequency:Number(document.getElementById('txFreq').value||1),
+    locationRisk:Number(document.getElementById('txLoc').value||0.2)
+  })});
+  spin('txSp',false);
+  setResult('txOut',d);
+  loadSummary();
+}
+
+async function analyzeSpam(){
+  spin('spSp',true);
+  const d=await Auth.request('/api/analyze/spam',{method:'POST',body:JSON.stringify({text:document.getElementById('spamTxt').value})});
+  spin('spSp',false);
+  setResult('spOut',d);
+  loadSummary();
+}
+
+async function analyzeFile(path,inputId,outId,spId){
+  const f=document.getElementById(inputId).files[0];
+  if(!f){ document.getElementById(outId).textContent='⚠️ Please select a file first.'; return; }
+  spin(spId,true);
+  const fd=new FormData(); fd.append('file',f);
+  const d=await Auth.request(path,{method:'POST',body:fd});
+  spin(spId,false);
+  setResult(outId,d);
+  loadSummary();
+}
+
+// image preview
+document.getElementById('imgFile').addEventListener('change',function(){
+  const f=this.files[0];
+  if(f&&f.type.startsWith('image/')){
+    const r=new FileReader();
+    r.onload=e=>{
+      document.getElementById('imgThumb').src=e.target.result;
+      document.getElementById('imgPreview').style.display='block';
+    };
+    r.readAsDataURL(f);
+  }
+});
+
+function fillHighRisk(){ document.getElementById('txAmt').value=95000; document.getElementById('txHour').value=3; document.getElementById('txFreq').value=12; document.getElementById('txLoc').value=0.9; }
+function fillSafe(){ document.getElementById('txAmt').value=5000; document.getElementById('txHour').value=11; document.getElementById('txFreq').value=1; document.getElementById('txLoc').value=0.1; }
+
+loadSummary();
+setInterval(loadSummary, 30000);
+</script>
+</body></html>
